@@ -69,6 +69,8 @@ During installation, the app tries to sign itself with a key created on your Mac
 
 ### Timer
 
+<img src="media/timer.webp" width="840" alt="The sun sets while the timer runs">
+
 - One button opens the presets: **1, 5 or 10 minutes**.
 - **Choose** sets any time you like, up to 999 minutes. It remembers the last one.
 - Pause, add a minute, stop.
@@ -78,6 +80,8 @@ During installation, the app tries to sign itself with a key created on your Mac
 
 ### Calculator
 
+<img src="media/calculator.webp" width="840" alt="The calculator">
+
 - Works with the mouse or the keyboard.
 - Shows the result as you type and follows the order of operations.
 - Percentages work the way you expect: 200 + 10% is 220.
@@ -86,6 +90,8 @@ During installation, the app tries to sign itself with a key created on your Mac
 
 ### File shelf
 
+<img src="media/keep.webp" width="840" alt="Files floating in bubbles">
+
 - Drag files to the top and drop them on **Keep**. They float in bubbles under the sea, and photos show a preview.
 - Pick them up whenever you want, one at a time or all together.
 - Files aren't duplicated: they stay where they are until you move them.
@@ -93,11 +99,15 @@ During installation, the app tries to sign itself with a key created on your Mac
 
 ### Convert
 
+<img src="media/convert.webp" width="840" alt="Converting a picture to PDF">
+
 - Drop a file on **Convert** and choose the format. The island only offers the ones that fit.
 - Works with screenshots too, and with several files of the same type.
 - The original isn't touched. The new file appears next to it and on the island, ready to drag.
 
 ### Crop
+
+<img src="media/crop.webp" width="840" alt="Cropping a picture">
 
 - Drop a photo on **Crop**, or double-click an image that's already on the shelf.
 - Crop freely or to **1:1, 3:4, 4:5 and 9:16**. **⇄** turns them to landscape: 4:3, 5:4 and 16:9.
@@ -106,12 +116,15 @@ During installation, the app tries to sign itself with a key created on your Mac
 
 ### Screenshots
 
-- One button captures the whole screen. The island hides before the shot.
+- Choose the **whole screen**, an **area** you drag, or a single **window**. The island hides before the shot.
+- **5 s** waits five seconds, so you can open a menu and capture it.
 - The image stays on the island, ready to drag, crop or convert.
 - With several displays, it creates one image for each.
 - Screenshots go to **Pictures > Lost Island**, or to a folder you choose.
 
 ### Compress
+
+<img src="media/compress.webp" width="840" alt="Compressing a picture">
 
 - Images become lighter JPGs, videos become 720p MP4s, everything else becomes a ZIP.
 - If an image or video is already small, the island tells you and creates nothing.
@@ -125,6 +138,8 @@ During installation, the app tries to sign itself with a key created on your Mac
 
 ### Design
 
+<img src="media/design.webp" width="840" alt="Colors, palette, type scale and text">
+
 A set of tools for people who design. It's off at first: in **Preferences > Island**, drag **Design** onto the island.
 
 - **Color:** copy a color as HEX, RGB or CMYK and the island shows it in all three. Click one to copy it. The dropper picks any color on the screen.
@@ -135,6 +150,8 @@ A set of tools for people who design. It's off at first: in **Preferences > Isla
 
 ### QR code
 
+<img src="media/qrcode.webp" width="840" alt="A QR code on the island">
+
 - Copy a link, some text, a photo or a file and click the **QR** button: a code appears, ready to scan with your iPhone.
 - Or drag them to the top edge. With Firefox, you can drag the tab itself.
 - **Photos and files** go from your Mac to your iPhone over the same Wi-Fi, without the internet. A folder becomes a ZIP.
@@ -144,6 +161,8 @@ A set of tools for people who design. It's off at first: in **Preferences > Isla
 - The text is never written next to the code, which is created on your Mac.
 
 ### Bottle
+
+<img src="media/bottle.webp" width="840" alt="Throwing a bottle into the sea">
 
 - Write a message, press Return and throw it out to sea.
 - It's back the next day, from 9 or at the time you prefer. Thrown at night, before 6, it's back that same morning. If your Mac is off, it waits for you.

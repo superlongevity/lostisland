@@ -1,11 +1,7 @@
 typedef struct { int kind; NSString *it, *en; } News;
 static const News updates[] = {
-    { 0, @"Design: colori, palette, scala e Lorem ipsum", @"Design: colors, palette, type scale, Lorem ipsum" },
-    { 0, @"CMYK con profilo FOGRA39", @"CMYK with the FOGRA39 profile" },
-    { 0, @"Contagocce per i colori dello schermo", @"Dropper for any color on the screen" },
-    { 1, @"Permessi uno alla volta, con un solo riavvio", @"Permissions one at a time, with a single restart" },
-    { 2, @"Si avvia da sola all’accensione, se la installi ora", @"New installs open at login by default" },
-    { 2, @"Con il timer attivo il sole tramonta sul mare", @"While the timer runs, the sun sets over the sea" },
-    { 2, @"Dietro al QR code ci sono il mare e le bolle", @"Sea and bubbles behind the QR code" },
+    { 0, @"Screenshot di una parte o di una finestra", @"Screenshots of an area or a window" },
+    { 0, @"Screenshot tra 5 secondi, per i menu aperti", @"Screenshot in 5 seconds, for open menus" },
+    { 1, @"Le onde sotto i file non vengono più tagliate", @"Waves under your files are no longer cut off" },
 };
 #define NEWS_N ((int)(sizeof updates / sizeof *updates))

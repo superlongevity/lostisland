@@ -69,6 +69,8 @@ L'app non è autenticata da Apple. Durante l'installazione prova a firmarsi con 
 
 ### Timer
 
+<img src="media/timer.webp" width="840" alt="Il sole tramonta mentre scorre il timer">
+
 - Un pulsante apre i tempi pronti: **1, 5 o 10 minuti**.
 - **Scegli** per il tempo che vuoi tu, fino a 999 minuti. L'ultimo resta memorizzato.
 - Pausa, un minuto in più, stop.
@@ -78,6 +80,8 @@ L'app non è autenticata da Apple. Durante l'installazione prova a firmarsi con 
 
 ### Calcolatrice
 
+<img src="media/calculator.webp" width="840" alt="La calcolatrice">
+
 - Si usa con il mouse o con la tastiera.
 - Mostra il risultato mentre scrivi e rispetta la precedenza delle operazioni.
 - Le percentuali funzionano come ti aspetti: 200 + 10% fa 220.
@@ -86,6 +90,8 @@ L'app non è autenticata da Apple. Durante l'installazione prova a firmarsi con 
 
 ### Appoggio file
 
+<img src="media/keep.webp" width="840" alt="I file galleggiano nelle bolle">
+
 - Trascina i file verso l'alto e lasciali su **Appoggia**. Restano sospesi in bolle sotto il mare, e delle foto vedi l'anteprima.
 - Riprendili quando vuoi, uno alla volta o tutti insieme.
 - I file non vengono duplicati: restano dove sono finché non li sposti.
@@ -93,11 +99,15 @@ L'app non è autenticata da Apple. Durante l'installazione prova a firmarsi con 
 
 ### Converti
 
+<img src="media/convert.webp" width="840" alt="Un'immagine convertita in PDF">
+
 - Lascia un file su **Converti** e scegli il formato. L'isola propone solo quelli adatti.
 - Funziona anche con gli screenshot e con più file dello stesso tipo.
 - L'originale non viene toccato. Il nuovo file appare accanto all'originale e sull'isola, pronto da trascinare.
 
 ### Ritaglia
+
+<img src="media/crop.webp" width="840" alt="Il ritaglio di un'immagine">
 
 - Lascia una foto su **Ritaglia**, oppure fai doppio clic su un'immagine già appoggiata.
 - Ritaglio libero o nei formati **1:1, 3:4, 4:5 e 9:16**. **⇄** li passa in orizzontale: 4:3, 5:4 e 16:9.
@@ -106,12 +116,15 @@ L'app non è autenticata da Apple. Durante l'installazione prova a firmarsi con 
 
 ### Screenshot
 
-- Un pulsante fotografa tutto lo schermo. L'isola si nasconde prima dello scatto.
+- Scegli **tutto** lo schermo, una **parte** che selezioni tu o una sola **finestra**. L'isola si nasconde prima dello scatto.
+- **5 s** aspetta cinque secondi, così puoi aprire un menu e fotografarlo.
 - L'immagine resta sull'isola, pronta da trascinare, ritagliare o convertire.
 - Con più monitor crea un'immagine per ciascuno.
 - Gli screenshot si trovano in **Immagini > Lost Island**, o nella cartella che scegli tu.
 
 ### Comprimi
+
+<img src="media/compress.webp" width="840" alt="La compressione di un'immagine">
 
 - Le immagini diventano JPG più leggeri, i video MP4 a 720p, tutto il resto uno ZIP.
 - Se un'immagine o un video è già leggero, l'isola te lo dice e non crea nulla.
@@ -125,6 +138,8 @@ L'app non è autenticata da Apple. Durante l'installazione prova a firmarsi con 
 
 ### Design
 
+<img src="media/design.webp" width="840" alt="Colori, palette, scala e testo">
+
 Strumenti per chi progetta. All'inizio è spento: in **Preferenze > Isola** trascina **Design** sull'isola.
 
 - **Colore:** copi un colore in HEX, RGB o CMYK e l'isola te lo mostra in tutti e tre. Un clic e lo copi. Il contagocce prende qualsiasi colore dallo schermo.
@@ -135,6 +150,8 @@ Strumenti per chi progetta. All'inizio è spento: in **Preferenze > Isola** tras
 
 ### QR code
 
+<img src="media/qrcode.webp" width="840" alt="Un QR code sull'isola">
+
 - Copia un link, un testo, una foto o un file e premi il pulsante **QR**: compare un codice da inquadrare con l'iPhone.
 - Oppure trascinali fino al bordo alto. Con Firefox puoi trascinare direttamente la scheda.
 - **Foto e file** passano dal Mac all'iPhone sullo stesso Wi-Fi, senza Internet. Una cartella diventa uno ZIP.
@@ -144,6 +161,8 @@ Strumenti per chi progetta. All'inizio è spento: in **Preferenze > Isola** tras
 - Il testo non viene scritto accanto al codice, che nasce sul tuo Mac.
 
 ### Bottiglia
+
+<img src="media/bottle.webp" width="840" alt="Una bottiglia lanciata in mare">
 
 - Scrivi un messaggio, premi Invio e buttalo in mare.
 - Torna il giorno dopo, dalle 9 o all'ora che preferisci. Se la butti di notte, prima delle 6, torna la mattina stessa. Se il Mac è spento, ti aspetta.

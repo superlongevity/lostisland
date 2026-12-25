@@ -4,7 +4,7 @@
 #include "tint.h"
 #define BUSY(m) ((m) == DONE || (m) == CALC || (m) == PICK || (m) == CROP || (m) == SEA || (m) == QR || (m) == HUNG || (m) == DESIGN)
 
-#define VERSION @"0.30.0"
+#define VERSION @"0.31.0"
 #define APP [NSApplication sharedApplication]
 #define FM [NSFileManager defaultManager]
 #define T(a, b) (gIt ? (a) : (b))
@@ -183,7 +183,7 @@ static void pill(CGFloat x, CGFloat y, Battery b) { batteryGlyph(x + 12, y, b); 
     NSPanel *panel; NSView *root; Face *face; CALayer *shape; NSStatusItem *item; NSTimer *ticker; NSButton *loginItem;
     NSRect area; int warned; double openedAt, quiet; BOOL wasInside; NSButton *edgeItem; NSMutableArray *files; NSArray *born, *palette; Face *paint; NSData *inkTable; id sampler; double span; int kit, copied, ratio, root0, loremKind, amount[2], tint[3], inks[4]; BOOL pinned, toolReady, skipFolders; NSView *carry; NSMutableDictionary *spots, *thumbs; NSInteger dragCount;
     BOOL picking, typed, calcCopied, cutWait; int custom, calcDone, beat; char calc[80]; Chip *copyChip; NSTimer *watcher; NSInteger clipCount; double cutAt, cmdAt; NSString *clipTitle, *clipText; NSImage *clipIcon; NSButton *clipItem, *keyItem, *peekItem; Sheet *sheet;
-    int zone, dropped, jobKind; Kind dropKind; NSArray *dropPaths, *jobIn; NSString *jobFormat, *workTitle; NSTimer *workTimer; double workPart, jobStart; volatile double jobPart; volatile BOOL jobStop; BOOL jobBusy, workAway, edgeWait, shooting, cropFlip, timing, powering, guiding, probing, fromTop; NSRect nearScreen; double nearUntil; int warmAt; int pageKind, tab, speed; id hungApp; NSImage *hungIcon; NSMutableDictionary *hungSince; double hungPoll, hungShown; NSTimer *hungTimer; NSButton *hungItem, *updItem; BOOL checking, loading; volatile double loadPart; double loadSeen; NSString *loadName; NSTimer *loadTimer; void *hot, *hotOptions; NSTimer *activeTimer; NSPoint lastMouse; BOOL recording; NSString *hotHint; NSButton *hotButton; NSPopUpButton *speedMenu, *shotMenu; NSSlider *hourBar; Arrange *arrange; int rights, guideStep; NSTimer *guideTimer; NSView *rightsView; int seaStep, seaLuck; BOOL ejecting; NSString *draft, *seaText; NSTextField *field; NSTimer *tideTimer; NSString *qrText, *qrNet; NSImage *qrPic; BOOL qrWifi; NSArray *sharing; NSString *shareTmp; NSTimer *shareTimer; double shareAt; NSArray *drives; NSDictionary *drive; id activity; Crop *crop; int cropPick, dropCount;
+    int zone, dropped, jobKind; Kind dropKind; NSArray *dropPaths, *jobIn; NSString *jobFormat, *workTitle; NSTimer *workTimer; double workPart, jobStart; volatile double jobPart; volatile BOOL jobStop; BOOL jobBusy, workAway, edgeWait, shooting, cropFlip, timing, powering, framing, guiding, probing, fromTop; NSRect nearScreen; double nearUntil; int warmAt, shotKind, shotWait; int pageKind, tab, speed; id hungApp; NSImage *hungIcon; NSMutableDictionary *hungSince; double hungPoll, hungShown; NSTimer *hungTimer; NSButton *hungItem, *updItem; BOOL checking, loading; volatile double loadPart; double loadSeen; NSString *loadName; NSTimer *loadTimer; void *hot, *hotOptions; NSTimer *activeTimer; NSPoint lastMouse; BOOL recording; NSString *hotHint; NSButton *hotButton; NSPopUpButton *speedMenu, *shotMenu; NSSlider *hourBar; Arrange *arrange; int rights, guideStep; NSTimer *guideTimer; NSView *rightsView; int seaStep, seaLuck; BOOL ejecting; NSString *draft, *seaText; NSTextField *field; NSTimer *tideTimer; NSString *qrText, *qrNet; NSImage *qrPic; BOOL qrWifi; NSArray *sharing; NSString *shareTmp; NSTimer *shareTimer; double shareAt; NSArray *drives; NSDictionary *drive; id activity; Crop *crop; int cropPick, dropCount;
     void *stream; NSArray *trackSrc; NSMutableDictionary *trackRoots, *trackSizes; NSMutableArray *trackLive; double trackTotal, trackDone, trackStart, trackMoved; BOOL trackShown;
 }
 - (void)drop:(NSArray*)u;
@@ -438,6 +438,7 @@ static void fitted(NSString *t, CGFloat big, CGFloat small, CGFloat weight, NSCo
             batteryGlyph(x + 2, m, o->bat); NSString *pc = charge(o->bat); id f = digits(17, .3);
             text(pc, f, w, x + 44, m + 9, 0); text(batteryState(o->bat), font(11, 0), soft(), x + 44, m - 10, 0);
             if (o->bat.service) text(T(@"Da controllare", @"Needs service"), font(11, .23), orange(), x + 52 + [pc sizeWithAttributes:@{ @"NSFont": f }].width, m + 9, 0);
+        } else if (o->framing) {
         } else if (o->picking) text([NSString stringWithFormat:@"%d min", o->custom], digits(17, .3), w, x + 75, m, 1);
         else if (o->running) {
             int t = [o seconds]; NSString *c = t >= 3600 ? [NSString stringWithFormat:@"%d:%02d:%02d", t / 3600, t / 60 % 60, t % 60] : [NSString stringWithFormat:@"%d:%02d", t / 60, t % 60];
@@ -622,17 +623,25 @@ static int firstRun(void) {
 - (void)cropSaved:(NSArray*)l { if ([l count]) [self dropFiles:l]; else [self say:T(@"Non riuscito", @"Didn’t work") text:T(@"l’originale è intatto", @"the original is untouched") icon:@"exclamationmark.triangle" seconds:3]; }
 - (void)shoot {
     if (!granted("CGPreflightScreenCaptureAccess")) { [self hide]; [self rightsPage]; return; }
-    [self hide]; shooting = YES; [self performSelector:@selector(shootNow) withObject:nil afterDelay:.45];
+    framing = YES; [self refreshHome];
 }
-- (void)shootNow { [panel orderOut:nil]; [self performSelectorInBackground:@selector(shootWork:) withObject:[NSNumber numberWithInt:(int)[[NSScreen screens] count]]]; }
+- (void)take:(int)k {
+    [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(countShot) object:nil]; shotKind = k; [self hide]; if (k == 3) { shotWait = 5; [self countShot]; return; }
+    shooting = YES; [self performSelector:@selector(shootNow) withObject:nil afterDelay:.45];
+}
+- (void)countShot {
+    if (shotWait < 1) { [self take:0]; return; }
+    [self say:T(@"Screenshot tra", @"Screenshot in") text:[NSString stringWithFormat:@"%d", shotWait--] icon:@"camera" seconds:2]; [self performSelector:@selector(countShot) withObject:nil afterDelay:1];
+}
+- (void)shootNow { [panel orderOut:nil]; [self performSelectorInBackground:@selector(shootWork:) withObject:[NSNumber numberWithInt:shotKind ? 1 : (int)[[NSScreen screens] count]]]; }
 - (void)shootWork:(NSNumber*)n { @autoreleasepool {
-    NSDateFormatter *d = [NSDateFormatter new]; [d setDateFormat:@"yyyy-MM-dd HH.mm.ss"]; NSString *b = [T(@"Schermata ", @"Screenshot ") stringByAppendingString:[d stringFromDate:[NSDate date]]]; NSMutableArray *l = [NSMutableArray new], *a = [NSMutableArray new]; [a addObject:@"-x"];
+    NSDateFormatter *d = [NSDateFormatter new]; [d setDateFormat:@"yyyy-MM-dd HH.mm.ss"]; NSString *b = [T(@"Schermata ", @"Screenshot ") stringByAppendingString:[d stringFromDate:[NSDate date]]]; NSMutableArray *l = [NSMutableArray new], *a = [NSMutableArray new]; [a addObject:@"-x"]; if (shotKind) { [a addObject:@"-i"]; [a addObject:shotKind == 1 ? @"-s" : @"-w"]; }
     for (int i = 0; i < [n intValue]; i++) { NSString *p = freePath([self shotFolder], i ? [NSString stringWithFormat:@"%@ (%d)", b, i + 1] : b, @"png"); [l addObject:p]; [a addObject:p]; }
     NSTask *t = [NSTask new]; [t setLaunchPath:@"/usr/sbin/screencapture"]; [t setArguments:a]; [t launch]; [t waitUntilExit];
     NSMutableArray *ok = [NSMutableArray new]; for (NSUInteger i = 0; i < [l count]; i++) if (fileSize([l objectAtIndex:i]) > 0) [ok addObject:[l objectAtIndex:i]];
     [self performSelectorOnMainThread:@selector(shot:) withObject:ok waitUntilDone:NO];
 } }
-- (void)shot:(NSArray*)l { shooting = NO; [self cropSaved:l]; }
+- (void)shot:(NSArray*)l { shooting = NO; if ([l count] || !shotKind) [self cropSaved:l]; }
 - (NSString*)tabOn:(NSPasteboard*)b {
     if (![b availableTypeFromArray:@[ @"org.mozilla.custom-clipdata" ]]) return nil;
     NSData *d = [b dataForType:@"org.mozilla.custom-clipdata"]; const unsigned char *c = [d bytes]; long n = (long)[d length];
@@ -1077,7 +1086,7 @@ static NSString *changesIn(NSString *t) {
 }
 - (int)cols { return bat.present ? 7 : 5; }
 - (CGFloat)iconsWidth { char o[8]; [self shown:o]; CGFloat w = 0; for (const char *c = o; *c; c++) if (!running || *c != 't') w += [self wide:*c] + 8; return w > 0 ? w - 8 : 0; }
-- (CGFloat)rowWidth { if (powering || picking) return 268; CGFloat w = [self iconsWidth]; return running ? 270 + (w > 0 ? 20 + w : 0) : timing ? 268 : w; }
+- (CGFloat)rowWidth { if (framing) return 326; if (powering || picking) return 268; CGFloat w = [self iconsWidth]; return running ? 270 + (w > 0 ? 20 + w : 0) : timing ? 268 : w; }
 - (CGFloat)under { return [drives count] * 46.0 + (running ? SKY_H : 0); }
 - (NSSize)homeSize {
     int n = (int)[files count]; if (n > 1) n++; int c = [self cols], rows = (n + c - 1) / c; CGFloat w = [self rowWidth] + 44; int row = n < c ? n : c; if (w < row * CELL_W + 40) w = row * CELL_W + 40;
@@ -1086,6 +1095,7 @@ static NSString *changesIn(NSString *t) {
 }
 - (void)openTimer { timing = YES; [self refreshHome]; }
 - (void)openPower { powering = YES; [self refreshHome]; }
+- (void)closeFrames { framing = NO; [self refreshHome]; }
 - (void)closePower { powering = NO; [self refreshHome]; }
 - (void)closeTimer { timing = NO; [self refreshHome]; }
 - (void)tile:(NSArray*)p title:(NSString*)t at:(int)i of:(int)n size:(NSSize)s spots:(NSMutableDictionary*)now still:(BOOL)still {
@@ -1158,6 +1168,10 @@ static NSString *changesIn(NSString *t) {
         [self tiles:s]; if (running) [self cover:s];
         if (powering) {
             [self round:'x' label:T(@"Indietro", @"Back") x:x + 240 y:m size:28 act:^{ [me closePower]; }];
+        } else if (framing) {
+            NSArray *n = @[ T(@"Tutto", @"Full"), T(@"Parte", @"Area"), T(@"Finestra", @"Window"), @"5 s" ], *h = @[ T(@"Tutto lo schermo", @"The whole screen"), T(@"Trascina per scegliere la parte. Esc annulla.", @"Drag to choose the area. Esc cancels."), T(@"Clicca la finestra che vuoi. Esc annulla.", @"Click the window you want. Esc cancels."), T(@"Tutto lo schermo tra 5 secondi: il tempo di aprire un menu.", @"The whole screen in 5 seconds: time to open a menu.") ]; static const int wide[] = { 62, 62, 80, 54 }; double at = x;
+            for (int i = 0; i < 4; i++) { [self chip:[n objectAtIndex:i] x:at y:y w:wide[i] strong:NO act:^{ [me take:i]; }]; [(NSView*)[[face subviews] lastObject] setToolTip:[h objectAtIndex:i]]; [(NSView*)[[face subviews] lastObject] setAccessibilityLabel:[h objectAtIndex:i]]; at += wide[i] + 8; }
+            [self round:'x' label:T(@"Indietro", @"Back") x:x + 298 y:m size:28 act:^{ [me closeFrames]; }];
         } else if (picking) {
             [self round:'-' label:T(@"Meno", @"Less") x:x y:m size:28 act:^{ [me step:-1]; }];
             [self round:'+' label:T(@"Più", @"More") x:x + 122 y:m size:28 act:^{ [me step:1]; }];
@@ -1174,7 +1188,7 @@ static NSString *changesIn(NSString *t) {
             [self chip:T(@"Scegli", @"Choose") x:x + 171 y:y w:62 strong:NO act:^{ [me startPicking]; }];
             [self round:'x' label:T(@"Indietro", @"Back") x:x + 240 y:m size:28 act:^{ [me closeTimer]; }];
         }
-        if (!powering && !picking && (running || !timing)) {
+        if (!powering && !framing && !picking && (running || !timing)) {
             char o[8]; int n = [self shown:o]; CGFloat e = x + [self rowWidth] - [self iconsWidth];
             for (int i = 0; i < n; i++) {
                 if (running && o[i] == 't') continue;
@@ -1182,7 +1196,7 @@ static NSString *changesIn(NSString *t) {
                     NSString *t = [NSString stringWithFormat:@"%@ %@, %@", T(@"Batteria", @"Battery"), charge(bat), batteryState(bat)]; Chip *v = [[Chip alloc] initWithFrame:R(e, m - 18, [self wide:'p'], 36)];
                     v->bat = bat; v->icon = 'p'; v->title = t; v->act = ^{ [me openPower]; }; [v setAccessibilityLabel:t]; [v setToolTip:t]; [face addSubview:v]; e += [self wide:'p'] + 8; continue;
                 }
-                char c = o[i]; [self round:c label:c == 't' ? @"Timer" : c == 'c' ? T(@"Calcolatrice", @"Calculator") : c == 'm' ? T(@"Screenshot di tutto lo schermo", @"Screenshot of the whole screen") : c == 'b' ? T(@"Bottiglia con messaggio", @"Message in a bottle") : c == 'd' ? @"Design" : T(@"QR code di ciò che hai copiato", @"QR code of what you copied") x:e y:m size:36 act:^{ if (c == 't') [me openTimer]; else if (c == 'c') [me openCalc]; else if (c == 'm') [me shoot]; else if (c == 'b') [me openSea]; else if (c == 'd') [me openDesign]; else [me openQR]; }]; e += 44;
+                char c = o[i]; [self round:c label:c == 't' ? @"Timer" : c == 'c' ? T(@"Calcolatrice", @"Calculator") : c == 'm' ? @"Screenshot" : c == 'b' ? T(@"Bottiglia con messaggio", @"Message in a bottle") : c == 'd' ? @"Design" : T(@"QR code di ciò che hai copiato", @"QR code of what you copied") x:e y:m size:36 act:^{ if (c == 't') [me openTimer]; else if (c == 'c') [me openCalc]; else if (c == 'm') [me shoot]; else if (c == 'b') [me openSea]; else if (c == 'd') [me openDesign]; else [me openQR]; }]; e += 44;
             }
         }
         for (NSUInteger i = 0; i < [drives count]; i++) { NSDictionary *d = [drives objectAtIndex:i]; [self chip:T(@"Espelli", @"Eject") x:s.width - 98 y:s.height - 96 - i * 46.0 w:76 strong:NO act:^{ [me eject:d]; }]; }
@@ -1272,7 +1286,7 @@ static NSString *changesIn(NSString *t) {
     if (mode == SEA && m != SEA) [self seaLeft];
     [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(hide) object:nil]; [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(gone) object:nil];
     [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(leaveCheck) object:nil]; [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(designLeave) object:nil];
-    BOOL fresh = mode == HIDDEN; mode = m; if (m == HOME) [self pruneFiles]; else picking = timing = powering = NO;
+    BOOL fresh = mode == HIDDEN; mode = m; if (m == HOME) [self pruneFiles]; else picking = timing = powering = framing = NO;
     NSSize s = m == HOME ? [self homeSize] : m == DROP ? S([self dropWidth], 92) : m == PICK ? S(166 + 68 * [formatsFor(dropKind) count], 56) : m == WORK ? S(466, 46) : m == LOAD ? S(374, 46) : m == CROP ? S(580, 430) : m == DISK ? S(438, 60) : m == SEA ? (seaStep == 2 ? S(500, seaLuck ? 270 : 312) : S(500, 226)) : m == HUNG ? S(502, 64) : m == QR ? S(262, sharing ? 336 : 316) : m == CALC ? S(274, 413) : m == CLIP ? [self clipSize] : m == DESIGN ? [self designSize] : m == DONE ? S(340, 132) : S(300, 46);
     if (fresh || ![panel isVisible]) {
         NSScreen *sc = [self screenForMouse]; NSRect f = [sc frame], v = [sc visibleFrame];
@@ -1296,7 +1310,7 @@ static NSString *changesIn(NSString *t) {
     if (mode == SEA) [self seaLeft];
     [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(hide) object:nil];
     if (mode == HUNG && hungApp) [hungSince setObject:[NSNumber numberWithDouble:[NSDate timeIntervalSinceReferenceDate] + 50] forKey:[NSNumber numberWithInt:[hungApp processIdentifier]]];
-    [self optionsKey:NO]; mode = HIDDEN; qrText = qrNet = nil; qrPic = nil; picking = timing = powering = NO; crop = nil; spots = nil;
+    [self optionsKey:NO]; mode = HIDDEN; qrText = qrNet = nil; qrPic = nil; picking = timing = powering = framing = NO; crop = nil; spots = nil;
     CAAnimation *f = [CABasicAnimation animationWithKeyPath:@"opacity"]; [f setFromValue:@1]; [f setToValue:@0]; [f setDuration:.09]; [f setFillMode:@"forwards"]; [f setRemovedOnCompletion:NO]; [[face layer] addAnimation:f forKey:@"opacity"];
     [self shapeTo:[self hiddenRect] radius:12 opacity:1 spring:NO]; [self performSelector:@selector(gone) withObject:nil afterDelay:.21];
 }
@@ -1459,7 +1473,7 @@ static NSString *changesIn(NSString *t) {
 }
 - (void)stopTicker { [ticker invalidate]; ticker = nil; }
 - (void)startTicker { [self stopTicker]; ticker = [NSTimer timerWithTimeInterval:1 target:self selector:@selector(tick) userInfo:nil repeats:YES]; [ticker setTolerance:.1]; [[NSRunLoop mainRunLoop] addTimer:ticker forMode:kCFRunLoopCommonModes]; }
-- (void)startMinutes:(int)m { picking = timing = powering = NO; running = YES; paused = NO; span = m * 60; end = [NSDate timeIntervalSinceReferenceDate] + span; [self startTicker]; [self updateItem]; [self refreshHome]; }
+- (void)startMinutes:(int)m { picking = timing = powering = framing = NO; running = YES; paused = NO; span = m * 60; end = [NSDate timeIntervalSinceReferenceDate] + span; [self startTicker]; [self updateItem]; [self refreshHome]; }
 - (void)addSeconds:(int)s { span += s; if (paused) left += s; else end += s; [self updateItem]; [self refreshHome]; }
 - (void)togglePause { if (paused) { end = [NSDate timeIntervalSinceReferenceDate] + left; paused = NO; [self startTicker]; } else { left = end - [NSDate timeIntervalSinceReferenceDate]; paused = YES; [self stopTicker]; } [self updateItem]; [self refreshHome]; }
 - (void)stopTimer { running = paused = NO; [self stopTicker]; [self updateItem]; [self refreshHome]; }
