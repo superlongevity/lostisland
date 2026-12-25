@@ -21,6 +21,10 @@
   <a href="#sviluppo">Sviluppo</a>
 </p>
 
+<p align="center">
+  <img src="demo.webp" width="840" alt="Lost Island in azione">
+</p>
+
 | Sempre a portata | Pensata per i Mac di ieri | Tutto resta sul Mac |
 |---|---|---|
 | Porta il puntatore in alto e l'isola scende. Allontanati e torna al suo posto. | Funziona da macOS Mojave in poi, su Intel e Apple silicon. L'app occupa meno di 2 MB. | Nessun account, nessuna pubblicità, nessun dato inviato. |

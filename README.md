@@ -21,6 +21,10 @@
   <a href="#development">Development</a>
 </p>
 
+<p align="center">
+  <img src="demo.webp" width="840" alt="Lost Island in action">
+</p>
+
 | Always within reach | Made for yesterday's Macs | Everything stays on your Mac |
 |---|---|---|
 | Move the pointer to the top and the island drops down. Move away and it's gone. | Works from macOS Mojave onward, on Intel and Apple silicon. The app takes up less than 2 MB. | No account, no ads, no data sent. |
