@@ -1,24 +1,28 @@
 COME INSTALLARE LOST ISLAND
 
 1. Tieni premuto Ctrl, clicca su Lost Island e scegli Apri.
-2. Conferma con Apri.
-3. Premi Installa. L'app si copia nelle Applicazioni e si apre da sola.
+2. Se vedi solo "Sposta nel Cestino" e "Annulla", premi Annulla
+   e ripeti il passo 1: la seconda volta compare Apri.
+3. Premi Apri, poi Installa. L'app si copia nelle Applicazioni
+   e si apre da sola.
 
-Serve solo la prima volta: l'app non è autenticata da Apple, quindi con il
-doppio clic macOS la blocca.
+Su macOS 15 Sequoia e successivi: apri l'app, chiudi l'avviso, vai in
+Impostazioni di Sistema > Privacy e sicurezza e scegli Apri comunque.
 
-Se non basta, apri Impostazioni di Sistema > Privacy e sicurezza e scegli
-Apri comunque.
+Serve solo la prima volta, perché l'app non è autenticata da Apple.
+Gli aggiornamenti si installano dall'app, senza questi passaggi.
 
 
 HOW TO INSTALL LOST ISLAND
 
 1. Hold Control, click Lost Island and choose Open.
-2. Confirm with Open.
-3. Click Install. The app copies itself to Applications and opens.
+2. If you only see "Move to Trash" and "Cancel", click Cancel
+   and repeat step 1: the second time, Open appears.
+3. Click Open, then Install. The app copies itself to Applications
+   and opens.
 
-You only need to do this once: the app isn't notarized by Apple, so macOS
-blocks it when you double-click.
+On macOS 15 Sequoia and later: open the app, close the warning, go to
+System Settings > Privacy & Security and choose Open Anyway.
 
-If that isn't enough, open System Settings > Privacy & Security and choose
-Open Anyway.
+You only need to do this once, because the app isn't notarized by Apple.
+Updates install from the app, without these steps.

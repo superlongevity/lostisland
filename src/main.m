@@ -1,15 +1,16 @@
 #include "mac.h"
 #include "calc.h"
 #include "news.h"
-#define BUSY(m) ((m) == DONE || (m) == CALC || (m) == PICK || (m) == CROP || (m) == SEA || (m) == QR || (m) == HUNG)
+#include "tint.h"
+#define BUSY(m) ((m) == DONE || (m) == CALC || (m) == PICK || (m) == CROP || (m) == SEA || (m) == QR || (m) == HUNG || (m) == DESIGN)
 
-#define VERSION @"0.29.0"
+#define VERSION @"0.30.0"
 #define APP [NSApplication sharedApplication]
 #define FM [NSFileManager defaultManager]
 #define T(a, b) (gIt ? (a) : (b))
 #define RGB(r, g, b, a) [NSColor colorWithSRGBRed:(r)/255.0 green:(g)/255.0 blue:(b)/255.0 alpha:(a)]
 #define PANEL_W 760
-#define PANEL_H 560
+#define PANEL_H 640
 #define CELL_W 82
 #define CELL_H 92
 
@@ -31,7 +32,7 @@ extern void CGEventTapEnable(void *tap, _Bool on);
 extern void *CFMachPortCreateRunLoopSource(void *a, void *port, long order);
 extern void NSRectFillUsingOperation(NSRect r, NSUInteger op);
 
-typedef enum { HIDDEN, NOTE, HOME, DONE, DROP, CALC, CLIP, PICK, WORK, CROP, SEA, DISK, QR, HUNG, LOAD } Mode;
+typedef enum { HIDDEN, NOTE, HOME, DONE, DROP, CALC, CLIP, PICK, WORK, CROP, SEA, DISK, QR, HUNG, LOAD, DESIGN } Mode;
 typedef struct { BOOL present, plugged, charging, full, service; int level, minutes; } Battery;
 
 static BOOL gIt;
@@ -128,6 +129,8 @@ static void glyphIn(char g, CGFloat x, CGFloat y, CGFloat k, NSColor *c) {
     [c setStroke]; [c setFill];
     if (g == 'c') calcGlyph(x, y); else if (g == 'm') camGlyph(x, y);
     else if (g == 'q') { for (int i = 0; i < 3; i++) { CGFloat a = x + (i == 1 ? .8 : -6.4), b = y + (i == 2 ? -6.4 : .8); NSBezierPath *o = [NSBezierPath bezierPathWithRoundedRect:R(a, b, 5.6, 5.6) xRadius:1.5 yRadius:1.5]; [o setLineWidth:1.3]; [o stroke]; NSRectFillUsingOperation(R(a + 2, b + 2, 1.6, 1.6), 2); } for (int i = 0; i < 4; i++) NSRectFillUsingOperation(R(x + .6 + (i % 2) * 4, y - 2.6 - (i / 2) * 4, 2.2, 2.2), 2); NSRectFillUsingOperation(R(x + 2.6, y - 4.6, 2.2, 2.2), 2); }
+    else if (g == 'd') { for (int i = 0; i < 3; i++) { NSBezierPath *o = [NSBezierPath bezierPathWithRoundedRect:R(x - 4.4 + (i ? i == 1 ? -3.3 : 3.3 : 0), y - 4.4 + (i ? -2.6 : 3), 8.8, 8.8) xRadius:4.4 yRadius:4.4]; [o setLineWidth:1.3]; [o stroke]; } }
+    else if (g == 'e') { static const CGFloat D[] = { -6.6, -6.6, -5.6, -3.4, -5.6, -3.4, .6, 2.8, -6.6, -6.6, -3.4, -5.6, -3.4, -5.6, 2.8, .6, -1, 4.6, 4.6, -1 }, U[] = { 3, 3, 5.2, 5.2 }; lines(D, 5, x, y, 1, 1.4); lines(U, 1, x, y, 1, 4.6); }
     else if (g == 'b') bottle(x, y - .8, .82, 0, c, c);
     else if (g == 't') { NSBezierPath *o = [NSBezierPath bezierPathWithRoundedRect:R(x - 6.4, y - 7.4, 12.8, 12.8) xRadius:6.4 yRadius:6.4]; [o setLineWidth:1.3]; [o stroke]; lines(C, 3, x, y, 1, 1.4); }
     else if (g == 'x' || g == '*') lines(X, 2, x, y, k, 1.7 * k); else if (g == '-') lines(P, 1, x, y, k, 1.7 * k); else if (g == '+') lines(P, 2, x, y, k, 1.7 * k); else if (g == '=') lines(E, 2, x, y, k, 1.7 * k);
@@ -144,7 +147,7 @@ static void glyphIn(char g, CGFloat x, CGFloat y, CGFloat k, NSColor *c) {
 static NSString *charge(Battery b) { return [NSString stringWithFormat:@"%d%%", b.level]; }
 static CGFloat pillWidth(Battery b) { return (int)([charge(b) sizeWithAttributes:@{ @"NSFont": digits(14, .3) }].width + 60.99); }
 static void pill(CGFloat x, CGFloat y, Battery b) { batteryGlyph(x + 12, y, b); text(charge(b), digits(14, .3), [NSColor whiteColor], x + 47, y, 0); }
-@interface Chip : NSView { @public Battery bat; NSString *title; CGFloat big; char icon; BOOL tint, red; void (^act)(void); BOOL strong, over, down; } @end
+@interface Chip : NSView { @public Battery bat; NSString *title; CGFloat big; char icon; BOOL tint, red; void (^act)(void); BOOL strong, over, down; void (^draw)(NSSize); } @end
 @implementation Chip
 - (instancetype)initWithFrame:(NSRect)r {
     if ((self = [super initWithFrame:r])) {
@@ -157,7 +160,7 @@ static void pill(CGFloat x, CGFloat y, Battery b) { batteryGlyph(x + 12, y, b); 
     NSSize s = [self bounds].size; CGFloat a = down ? .30 : over ? .22 : .13;
     [(red ? RGB(255, down ? 40 : over ? 90 : 69, down ? 30 : over ? 80 : 58, 1) : tint ? RGB(91, 227, 160, down ? .45 : over ? .36 : .24) : strong ? RGB(255, 255, 255, down ? .75 : over ? 1 : .92) : RGB(255, 255, 255, a)) setFill];
     [[NSBezierPath bezierPathWithRoundedRect:R(0, 0, s.width, s.height) xRadius:s.height / 2 yRadius:s.height / 2] fill];
-    if (icon == 'p') pill(0, s.height / 2, bat); else if (icon) glyphIn(icon, s.width / 2, s.height / 2, big ? big / 13 : 1, strong ? ink() : [NSColor whiteColor]); else text(title, font(big ? big : 12, .3), strong ? ink() : [NSColor whiteColor], s.width / 2, s.height / 2, 1);
+    if (draw) draw(s); else if (icon == 'p') pill(0, s.height / 2, bat); else if (icon) glyphIn(icon, s.width / 2, s.height / 2, big ? big / 13 : 1, strong ? ink() : [NSColor whiteColor]); else text(title, font(big ? big : 12, .3), strong ? ink() : [NSColor whiteColor], s.width / 2, s.height / 2, 1);
 }
 - (BOOL)acceptsFirstMouse:(id)e { return YES; }
 - (void)mouseEntered:(id)e { over = YES; [self setNeedsDisplay:YES]; }
@@ -178,7 +181,7 @@ static void pill(CGFloat x, CGFloat y, Battery b) { batteryGlyph(x + 12, y, b); 
     @public Mode mode; Battery bat; double end, left; BOOL running, paused;
     NSString *noteTitle, *noteValue; NSColor *noteColor;
     NSPanel *panel; NSView *root; Face *face; CALayer *shape; NSStatusItem *item; NSTimer *ticker; NSButton *loginItem;
-    NSRect area; int warned; double openedAt, quiet; BOOL wasInside; NSButton *edgeItem; NSMutableArray *files; NSArray *born; NSMutableDictionary *spots, *thumbs; NSInteger dragCount;
+    NSRect area; int warned; double openedAt, quiet; BOOL wasInside; NSButton *edgeItem; NSMutableArray *files; NSArray *born, *palette; Face *paint; NSData *inkTable; id sampler; double span; int kit, copied, ratio, root0, loremKind, amount[2], tint[3], inks[4]; BOOL pinned, toolReady, skipFolders; NSView *carry; NSMutableDictionary *spots, *thumbs; NSInteger dragCount;
     BOOL picking, typed, calcCopied, cutWait; int custom, calcDone, beat; char calc[80]; Chip *copyChip; NSTimer *watcher; NSInteger clipCount; double cutAt, cmdAt; NSString *clipTitle, *clipText; NSImage *clipIcon; NSButton *clipItem, *keyItem, *peekItem; Sheet *sheet;
     int zone, dropped, jobKind; Kind dropKind; NSArray *dropPaths, *jobIn; NSString *jobFormat, *workTitle; NSTimer *workTimer; double workPart, jobStart; volatile double jobPart; volatile BOOL jobStop; BOOL jobBusy, workAway, edgeWait, shooting, cropFlip, timing, powering, guiding, probing, fromTop; NSRect nearScreen; double nearUntil; int warmAt; int pageKind, tab, speed; id hungApp; NSImage *hungIcon; NSMutableDictionary *hungSince; double hungPoll, hungShown; NSTimer *hungTimer; NSButton *hungItem, *updItem; BOOL checking, loading; volatile double loadPart; double loadSeen; NSString *loadName; NSTimer *loadTimer; void *hot, *hotOptions; NSTimer *activeTimer; NSPoint lastMouse; BOOL recording; NSString *hotHint; NSButton *hotButton; NSPopUpButton *speedMenu, *shotMenu; NSSlider *hourBar; Arrange *arrange; int rights, guideStep; NSTimer *guideTimer; NSView *rightsView; int seaStep, seaLuck; BOOL ejecting; NSString *draft, *seaText; NSTextField *field; NSTimer *tideTimer; NSString *qrText, *qrNet; NSImage *qrPic; BOOL qrWifi; NSArray *sharing; NSString *shareTmp; NSTimer *shareTimer; double shareAt; NSArray *drives; NSDictionary *drive; id activity; Crop *crop; int cropPick, dropCount;
     void *stream; NSArray *trackSrc; NSMutableDictionary *trackRoots, *trackSizes; NSMutableArray *trackLive; double trackTotal, trackDone, trackStart, trackMoved; BOOL trackShown;
@@ -190,6 +193,7 @@ static void pill(CGFloat x, CGFloat y, Battery b) { batteryGlyph(x + 12, y, b); 
 - (void)detach:(void(^)(void))b;
 - (int)zones:(int*)l;
 - (CGFloat)rowWidth;
+- (void)drawDesign:(NSSize)s;
 - (CGFloat)wide:(char)c;
 - (const char*)kinds;
 - (NSArray*)pathsOn:(NSPasteboard*)b save:(BOOL)save;
@@ -284,7 +288,7 @@ static void fitted(NSString *t, CGFloat big, CGFloat small, CGFloat weight, NSCo
 - (BOOL)performDragOperation:(id)s {
     NSPasteboard *b = [s draggingPasteboard]; NSString *w = [b availableTypeFromArray:@[ @"public.file-url", @"public.png", @"public.tiff" ]] ? nil : [owner wordsOn:b];
     if (w) { [owner hot:NO]; [owner performSelector:@selector(qr:) withObject:w afterDelay:0]; return YES; }
-    owner->dropped = owner->mode == DROP ? owner->zone : 0; NSArray *u = [owner pathsOn:[s draggingPasteboard] save:YES];
+    owner->dropped = owner->mode == DROP ? owner->zone : owner->mode == DESIGN ? 6 : 0; NSArray *u = [owner pathsOn:[s draggingPasteboard] save:YES];
     [owner hot:NO]; if (![u count]) return NO;
     [owner performSelector:@selector(drop:) withObject:u afterDelay:0]; return YES;
 }
@@ -359,14 +363,17 @@ static void fitted(NSString *t, CGFloat big, CGFloat small, CGFloat weight, NSCo
 
 @implementation Face
 - (BOOL)acceptsFirstMouse:(id)e { return YES; }
+- (void)setNeedsDisplay:(BOOL)b { [super setNeedsDisplay:b]; if (owner && owner->paint && owner->paint != self) [owner->paint setNeedsDisplay:b]; }
 - (void)drawRect:(NSRect)r {
-    NSSize s = [self bounds].size; Island *o = owner; NSColor *w = [NSColor whiteColor];
+    NSSize s = [self bounds].size; Island *o = owner; if (o->paint && o->paint != self) return; NSColor *w = [NSColor whiteColor];
     if (o->mode == NOTE) {
         batteryGlyph(20, s.height / 2, o->bat);
         text(o->noteTitle, font(14, .3), w, 62, s.height / 2, 0);
         text(o->noteValue, digits(14, .3), o->noteColor, s.width - 22, s.height / 2, 2);
     } else if (o->mode == DONE) {
-        text(T(@"Tempo scaduto", @"Time’s up"), font(15, .3), w, 24, s.height / 2, 0);
+        text(T(@"Tempo scaduto", @"Time’s up"), font(15, .3), w, 26, s.height - 30, 0);
+    } else if (o->mode == DESIGN) {
+        [o drawDesign:s];
     } else if (o->mode == CLIP) {
         CGFloat x = 18; if (o->clipIcon) { [o->clipIcon drawInRect:R(15, s.height / 2 - 9, 18, 18)]; x = 41; }
         text(o->clipTitle, font(13, .3), w, x, s.height / 2, 0);
@@ -381,9 +388,9 @@ static void fitted(NSString *t, CGFloat big, CGFloat small, CGFloat weight, NSCo
         for (int i = 0; i < n; i++) {
             int k = l[i]; CGFloat x = 10 + i * z; BOOL on = o->zone == k;
             [(on ? RGB(91, 227, 160, .26) : RGB(255, 255, 255, .08)) setFill]; [[NSBezierPath bezierPathWithRoundedRect:R(x + 3, 10, z - 6, s.height - 20) xRadius:36 yRadius:36] fill];
-            [symbol(k == 0 ? @"tray.and.arrow.down" : k == 1 ? @"arrow.triangle.2.circlepath" : k == 3 ? @"crop" : k >= 4 ? @"qrcode" : @"arrow.down.right.and.arrow.up.left") drawInRect:R(x + z / 2 - 9, s.height - 38, 18, 18)];
-            text(k == 0 ? T(@"Appoggia", @"Keep") : k == 1 ? T(@"Converti", @"Convert") : k == 3 ? T(@"Ritaglia", @"Crop") : k >= 4 ? @"QR code" : T(@"Comprimi", @"Compress"), font(14, .3), w, x + z / 2, s.height / 2 - 4, 1);
-            NSString *t = k == 0 ? T(@"per dopo", @"for later") : k == 1 ? [formatsFor(o->dropKind) componentsJoinedByString:@", "] : k == 3 ? T(@"1:1, 4:5, 9:16…", @"1:1, 4:5, 9:16…") : k == 5 ? T(@"invia all’iPhone", @"send to iPhone") : k == 4 ? T(@"da inquadrare con l’iPhone", @"scan it with your iPhone") : o->dropKind == IMAGE ? T(@"JPG leggero", @"Lighter JPG") : o->dropKind == VIDEO ? @"MP4 720p" : @"ZIP";
+            [symbol(k == 0 ? @"tray.and.arrow.down" : k == 1 ? @"arrow.triangle.2.circlepath" : k == 3 ? @"crop" : k == 6 ? @"paintpalette" : k >= 4 ? @"qrcode" : @"arrow.down.right.and.arrow.up.left") drawInRect:R(x + z / 2 - 9, s.height - 38, 18, 18)];
+            text(k == 0 ? T(@"Appoggia", @"Keep") : k == 1 ? T(@"Converti", @"Convert") : k == 3 ? T(@"Ritaglia", @"Crop") : k == 6 ? @"Palette" : k >= 4 ? @"QR code" : T(@"Comprimi", @"Compress"), font(14, .3), w, x + z / 2, s.height / 2 - 4, 1);
+            NSString *t = k == 0 ? T(@"per dopo", @"for later") : k == 1 ? [formatsFor(o->dropKind) componentsJoinedByString:@", "] : k == 3 ? T(@"1:1, 4:5, 9:16…", @"1:1, 4:5, 9:16…") : k == 6 ? T(@"5 colori", @"5 colors") : k == 5 ? T(@"invia all’iPhone", @"send to iPhone") : k == 4 ? T(@"da inquadrare con l’iPhone", @"scan it with your iPhone") : o->dropKind == IMAGE ? T(@"JPG leggero", @"Lighter JPG") : o->dropKind == VIDEO ? @"MP4 720p" : @"ZIP";
             text(t, font(11, 0), soft(), x + z / 2, 25, 1);
         }
     } else if (o->mode == SEA) {
@@ -440,6 +447,21 @@ static void fitted(NSString *t, CGFloat big, CGFloat small, CGFloat weight, NSCo
 }
 @end
 
+@interface Carry : NSView @end
+@implementation Carry
+- (void)drawRect:(NSRect)r { [(NSImage*)[NSImage imageNamed:@"NSApplicationIcon"] drawInRect:[self bounds]]; }
+- (BOOL)acceptsFirstMouse:(id)e { return YES; }
+- (BOOL)mouseDownCanMoveWindow { return NO; }
+- (void)mouseDown:(NSEvent*)e {}
+- (void)mouseDragged:(NSEvent*)e { NSDraggingItem *d = [[NSDraggingItem alloc] initWithPasteboardWriter:[NSURL fileURLWithPath:[[NSBundle mainBundle] bundlePath]]]; [d setDraggingFrame:[self bounds] contents:[NSImage imageNamed:@"NSApplicationIcon"]]; [self beginDraggingSessionWithItems:@[ d ] event:e source:self]; }
+- (NSUInteger)draggingSession:(id)s sourceOperationMaskForDraggingContext:(NSInteger)c { return c == 0 ? 1 | 2 | 4 : 0; }
+@end
+
+@interface Paint : Face @end
+@implementation Paint
+- (NSView*)hitTest:(NSPoint)p { return nil; }
+@end
+
 static void powerChanged(void *ctx);
 typedef struct { unsigned sig, num; } HotKeyID; typedef struct { unsigned cls, kind; } EventType;
 extern void *GetApplicationEventTarget(void);
@@ -453,6 +475,8 @@ static void fileEvents(void *s, void *x, unsigned long n, void *paths, const uns
 static void *keyTap(void *p, unsigned type, void *e, void *x);
 static void *gTap;
 static BOOL listenAccess(const char *n) { _Bool (*f)(void) = (_Bool (*)(void))dlsym((void*)-2, n); return f && f(); }
+static BOOL keysOn(void) { return listenAccess("AXIsProcessTrusted") || listenAccess("CGPreflightListenEventAccess"); }
+static void askKeys(void) { _Bool (*f)(void*) = (_Bool (*)(void*))dlsym((void*)-2, "AXIsProcessTrustedWithOptions"); if (f) f((__bridge void*)@{ @"AXTrustedCheckOptionPrompt": @YES }); }
 static BOOL granted(const char *n) { return !dlsym((void*)-2, n) || listenAccess(n); }
 
 #include "arrange.h"
@@ -462,12 +486,13 @@ static void install(NSString *app, NSString *vol, NSString *dir) {
 }
 static int firstRun(void) {
     [APP setActivationPolicy:1]; [APP activateIgnoringOtherApps:YES]; NSAlert *a = [NSAlert new]; [a setMessageText:T(@"Installare Lost Island?", @"Install Lost Island?")];
-    [a setInformativeText:T(@"L’app viene copiata nelle Applicazioni e si apre da sola. Ci vogliono alcuni secondi.", @"The app is copied to Applications and opens by itself. It takes a few seconds.")]; [a addButtonWithTitle:T(@"Installa", @"Install")]; [a addButtonWithTitle:T(@"Annulla", @"Cancel")];
+    [a setInformativeText:T(@"L’app viene copiata nelle Applicazioni e si apre da sola, anche quando accendi il Mac. Puoi cambiarlo nelle Preferenze.", @"The app is copied to Applications and opens by itself, also at login. You can change this in Preferences.")]; [a addButtonWithTitle:T(@"Installa", @"Install")]; [a addButtonWithTitle:T(@"Annulla", @"Cancel")];
     if ([a runModal] != 1000) return 0;
     install([[NSBundle mainBundle] bundlePath], nil, nil); for (int i = 0; i < 90; i++) usleep(1000000);
     a = [NSAlert new]; [a setMessageText:T(@"Installazione non riuscita", @"Installation failed")]; [a setInformativeText:T(@"Riprova. Se succede ancora, il motivo è nel file Libreria > Logs > Lost Island.log.", @"Try again. If it keeps failing, the reason is in Library > Logs > Lost Island.log.")]; [a addButtonWithTitle:@"OK"]; [a runModal]; return 1;
 }
 @implementation Island
+#include "design.h"
 - (int)seconds { double s = paused ? left : end - [NSDate timeIntervalSinceReferenceDate]; return s > 0 ? (int)(s + .999) : 0; }
 
 - (void)chip:(NSString*)t x:(CGFloat)x y:(CGFloat)y w:(CGFloat)w strong:(BOOL)strong act:(void(^)(void))a {
@@ -490,6 +515,7 @@ static int firstRun(void) {
         id f = [panel firstResponder]; int k = [e keyCode]; SEL a = k == 0 ? @selector(selectAll:) : k == 7 ? @selector(cut:) : k == 8 ? @selector(copy:) : k == 9 ? @selector(paste:) : 0; if (!a || ![f respondsToSelector:a]) return NO;
         if (k == 0) [f selectAll:nil]; else if (k == 7) [f cut:nil]; else if (k == 8) [f copy:nil]; else [f paste:nil]; return YES;
     }
+    if (mode == DESIGN && [e keyCode] == 9) { if (kit == 0 && [self takeTint:[[NSPasteboard generalPasteboard] stringForType:@"public.utf8-plain-text"] loose:YES]) [self again]; return YES; }
     if ([e keyCode] == 7) return YES;
     if (mode != CALC || [e keyCode] != 8) return NO;
     [self copyResult]; return YES;
@@ -508,6 +534,7 @@ static int firstRun(void) {
         return YES;
     }
     if (mode == SEA) { if (k == 53) [self hide]; return YES; }
+    if (mode == DESIGN) { [self designKey:k letter:c]; return YES; }
     if (mode == CROP) { if (k == 53) [self hide]; else if (k == 36 || k == 76) [self cropDone]; return YES; }
     if (mode == HOME && picking) {
         if (k == 53) [self stopPicking];
@@ -525,6 +552,7 @@ static int firstRun(void) {
     CGFloat w = (clipIcon ? 41 : 18) + [clipTitle sizeWithAttributes:@{ @"NSFont": font(13, .3) }].width + 18; if ([clipText length]) w += 12 + [clipText sizeWithAttributes:@{ @"NSFont": font(13, 0) }].width; return S(w, 36);
 }
 - (void)clip:(int)kind {
+    if (kind == 0 && [self seeTint]) return;
     if (mode != HIDDEN && mode != CLIP && mode != WORK) return;
     NSPasteboard *b = [NSPasteboard generalPasteboard]; NSArray *y = [b types]; if (![y count]) return;
     if ([y containsObject:@"org.nspasteboard.TransientType"] || [y containsObject:@"org.nspasteboard.AutoGeneratedType"]) return;
@@ -555,9 +583,9 @@ static int firstRun(void) {
 }
 - (BOOL)clipOff { return [[NSUserDefaults standardUserDefaults] boolForKey:@"clipOff"]; }
 - (void)listen {
-    if (gTap || !listenAccess("CGPreflightListenEventAccess")) return;
+    if (gTap || !keysOn()) return;
     gTap = CGEventTapCreate(1, 1, 1, 1ull << 10, keyTap, 0); if (!gTap) return;
-    void *src = CFMachPortCreateRunLoopSource(0, gTap, 0); if (src) { CFRunLoopAddSource(CFRunLoopGetMain(), src, kCFRunLoopCommonModes); CFRelease(src); } CGEventTapEnable(gTap, ![self clipOff]); [keyItem setHidden:YES];
+    void *src = CFMachPortCreateRunLoopSource(0, gTap, 0); if (src) { CFRunLoopAddSource(CFRunLoopGetMain(), src, kCFRunLoopCommonModes); CFRelease(src); } CGEventTapEnable(gTap, ![self clipOff]);
 }
 - (void)pressed:(int)k {
     if ([self clipOff]) return;
@@ -581,7 +609,8 @@ static int firstRun(void) {
     if (d) { NSString *p = freePath(ownFolder(), T(@"Immagine", @"Image"), @"png"); if ([d writeToFile:p atomically:YES]) [l addObject:p]; }
     return l;
 }
-- (int)zones:(int*)l { int n = 0; if (dropKind == WORDS) { l[0] = 4; return 1; } l[n++] = 0; if ([formatsFor(dropKind) count]) l[n++] = 1; if (dropKind == IMAGE && dropCount == 1) l[n++] = 3; l[n++] = 2; l[n++] = 5; return n; }
+- (int)zones:(int*)l { int n = 0; if (dropKind == WORDS) { l[0] = 4; return 1; } l[n++] = 0; if ([formatsFor(dropKind) count]) l[n++] = 1; if (dropKind == IMAGE && dropCount == 1) l[n++] = 3; l[n++] = 2; if (dropKind == IMAGE && dropCount == 1 && [self designOn]) l[n++] = 6; l[n++] = 5; return n; }
+- (CGFloat)dropWidth { int l[6], n = [self zones:l]; return dropKind == WORDS ? 230 : 20 + (n > 5 ? 120 : 136) * n; }
 - (void)cropPath:(NSString*)p {
     crop = [[Crop alloc] initWithFrame:R(16, 12, 548, 358)]; if (![crop load:p]) { crop = nil; [self hide]; [self say:T(@"Non riesco ad aprirla", @"Can’t open it") text:[p lastPathComponent] icon:@"exclamationmark.triangle" seconds:2.5]; return; }
     cropPick = 0; cropFlip = NO; [self show:CROP]; [panel makeKeyWindow];
@@ -673,6 +702,7 @@ static int firstRun(void) {
 - (void)foundNet:(NSArray*)a { if (mode != QR || [a objectAtIndex:0] != qrText) return; qrNet = [a objectAtIndex:1]; [self fillFace:[face bounds].size]; }
 - (void)drop:(NSArray*)u {
     if (dropped == 5) { [self share:u]; return; }
+    if (dropped == 6) { if (mode != DESIGN) [self hide]; [self paletteFrom:[u firstObject]]; return; }
     if (dropped == 0) { [self dropFiles:u]; return; }
     if (dropped == 3) { [self cropPath:[u firstObject]]; return; }
     if (jobBusy) { mode = HIDDEN; [self say:T(@"C’è già un file in lavorazione", @"Another file is in progress") text:@"" icon:@"hourglass" seconds:2]; return; }
@@ -802,7 +832,7 @@ static int firstRun(void) {
 - (NSButton*)tick:(NSString*)t at:(NSRect)f on:(BOOL)on act:(SEL)a in:(NSView*)v { NSButton *b = [NSButton checkboxWithTitle:t target:self action:a]; [b setFrame:f]; [b setState:on]; [v addSubview:b]; return b; }
 - (NSPopUpButton*)menu:(NSArray*)l at:(NSRect)f pick:(NSInteger)i act:(SEL)a in:(NSView*)v { NSPopUpButton *p = [[NSPopUpButton alloc] initWithFrame:f pullsDown:NO]; for (NSUInteger k = 0; k < [l count]; k++) [p addItemWithTitle:[l objectAtIndex:k]]; [p selectItemAtIndex:i]; [p setTarget:self]; [p setAction:a]; [v addSubview:p]; return p; }
 - (void)options:(NSView*)v {
-    NSUserDefaults *d = [NSUserDefaults standardUserDefaults]; keyItem = nil; hotButton = nil;
+    NSUserDefaults *d = [NSUserDefaults standardUserDefaults]; keyItem = nil; carry = nil; hotButton = nil;
     CGFloat H = [v bounds].size.height, W = [v bounds].size.width; arrange = nil;
     NSSegmentedControl *g = [NSSegmentedControl segmentedControlWithLabels:@[ T(@"Generali", @"General"), T(@"Isola", @"Island"), T(@"Permessi", @"Permissions") ] trackingMode:0 target:self action:@selector(mTab:)]; for (int i = 0; i < 3; i++) [g setWidth:100 forSegment:i]; [g setSelectedSegment:tab]; [g setFrame:R(W / 2 - 154, H - 46, 308, 28)]; [v addSubview:g];
     if (tab == 0) {
@@ -821,24 +851,25 @@ static int firstRun(void) {
         char o[8]; [self shown:o]; Arrange *q = [[Arrange alloc] initWithFrame:R(28, 58, W - 56, 196)]; q->owner = self; [q load:o]; arrange = q; [v addSubview:q];
         NSButton *b = [NSButton buttonWithTitle:T(@"Ripristina", @"Reset") target:self action:@selector(mReset:)]; [b setFrame:R(W - 138, 18, 116, 32)]; [v addSubview:b];
     } else {
-        keyItem = [NSButton buttonWithTitle:T(@"Attiva tutto", @"Turn On All") target:self action:@selector(mKeys:)]; [keyItem setFrame:R(22, 20, 150, 32)]; [v addSubview:keyItem]; [self showRights];
+        keyItem = [NSButton buttonWithTitle:T(@"Attiva tutto", @"Turn On All") target:self action:@selector(mKeys:)]; [keyItem setFrame:R(22, 20, 150, 32)]; [v addSubview:keyItem]; carry = [[Carry alloc] initWithFrame:R(W - 72, 12, 44, 44)]; [carry setToolTip:T(@"Trascinami nell’elenco", @"Drag me onto the list")]; [v addSubview:carry]; [self showRights];
     }
 }
 - (void)rightsPage { tab = 2; [self page:2]; }
 - (void)mTab:(id)s { [self stopRecord]; hotHint = nil; tab = (int)[(NSSegmentedControl*)s selectedSegment]; [self performSelector:@selector(redoPage) withObject:nil afterDelay:0]; }
 - (void)redoPage { if ([sheet isVisible] && pageKind == 2) [self page:2]; }
 - (void)mSpeed:(id)s { speed = (int)[speedMenu indexOfSelectedItem]; [[NSUserDefaults standardUserDefaults] setObject:[NSNumber numberWithInt:speed] forKey:@"speed"]; [edgeItem setEnabled:speed != 2]; }
-- (const char*)kinds { return bat.present ? "ptcmbq" : "tcmbq"; }
+- (const char*)kinds { return bat.present ? "ptcmbqd" : "tcmbqd"; }
+- (const char*)first { return bat.present ? "ptcmbq" : "tcmbq"; }
 - (CGFloat)wide:(char)c { return c == 'p' ? pillWidth(bat) : 36; }
 - (int)shown:(char*)o {
     NSUserDefaults *d = [NSUserDefaults standardUserDefaults]; NSString *l = [d objectForKey:@"order"], *h = [d objectForKey:@"hidden"]; int n = 0;
     const char *all = [self kinds]; if (l && bat.present && ![d boolForKey:@"orderP"] && [l rangeOfString:@"p"].location == NSNotFound) l = [@"p" stringByAppendingString:l];
-    if (l) { for (NSUInteger i = 0; i < [l length] && n < 6; i++) { char c = (char)[l characterAtIndex:i]; o[n] = 0; if (c && strchr(all, c) && !strchr(o, c)) o[n++] = c; } }
-    else for (const char *c = all; *c; c++) if (!h || [h rangeOfString:[NSString stringWithFormat:@"%c", *c]].location == NSNotFound) o[n++] = *c;
+    if (l) { for (NSUInteger i = 0; i < [l length] && n < 7; i++) { char c = (char)[l characterAtIndex:i]; o[n] = 0; if (c && strchr(all, c) && !strchr(o, c)) o[n++] = c; } }
+    else for (const char *c = [self first]; *c; c++) if (!h || [h rangeOfString:[NSString stringWithFormat:@"%c", *c]].location == NSNotFound) o[n++] = *c;
     if (!n) o[n++] = 'c'; o[n] = 0; return n;
 }
 - (void)setOrder:(const char*)o { [[NSUserDefaults standardUserDefaults] setObject:[NSString stringWithUTF8String:o] forKey:@"order"]; if (bat.present) [[NSUserDefaults standardUserDefaults] setBool:YES forKey:@"orderP"]; [self refreshHome]; }
-- (void)mReset:(id)s { [self setOrder:[self kinds]]; [arrange load:[self kinds]]; }
+- (void)mReset:(id)s { [self setOrder:[self first]]; [arrange load:[self first]]; }
 - (void)mHour:(id)s {
     int h = (int)([hourBar doubleValue] + .5), old = bottleHour(); if (h == old) return; NSUserDefaults *d = [NSUserDefaults standardUserDefaults]; [d setObject:[NSNumber numberWithInt:h] forKey:@"hour"]; [rightsView setNeedsDisplay:YES];
     double due = [[d objectForKey:@"bottleDue"] doubleValue]; if (![self bottled] || due <= time(0)) return;
@@ -875,14 +906,19 @@ static int firstRun(void) {
     [self stopRecord]; return YES;
 }
 - (void)mPeek:(id)s { NSUserDefaults *d = [NSUserDefaults standardUserDefaults]; BOOL on = ![d boolForKey:@"peek"]; [d setBool:on forKey:@"peek"]; [peekItem setState:on]; }
-- (void)showRights { [keyItem setHidden:guiding || rights == 7]; [rightsView setNeedsDisplay:YES]; }
+- (void)showRights { BOOL page = guiding && (guideStep == 0 || guideStep == 1); [keyItem setHidden:rights == 7 || (guiding && !page)]; [keyItem setTitle:page ? T(@"Apri la pagina", @"Open the Page") : T(@"Attiva tutto", @"Turn On All")]; [carry setHidden:!page]; [rightsView setNeedsDisplay:YES]; }
 - (void)probe { if (probing) return; probing = YES; [self performSelectorInBackground:@selector(probeWork) withObject:nil]; }
 - (void)probeWork { @autoreleasepool { NSTask *t = [NSTask new]; [t setLaunchPath:[[NSBundle mainBundle] executablePath]]; [t setArguments:@[ @"--stato" ]]; [t launch]; [t waitUntilExit]; int v = [t terminationStatus]; [self performSelectorOnMainThread:@selector(probed:) withObject:[NSNumber numberWithInt:v >= 100 ? v - 100 : 0] waitUntilDone:NO]; } }
 - (void)probed:(NSNumber*)n {
-    probing = NO; rights = [n intValue] & 3; if ([[NSUserDefaults standardUserDefaults] boolForKey:@"folders"]) rights |= 4;
+    probing = NO; rights = [n intValue] & 3; if (keysOn()) rights |= 1; if (rights & 1) [self listen]; if ([[NSUserDefaults standardUserDefaults] boolForKey:@"folders"]) rights |= 4;
     if (guiding) [self guide]; [self showRights];
 }
-- (void)mKeys:(id)s { [[NSUserDefaults standardUserDefaults] setBool:YES forKey:@"guiding"]; [self resume]; }
+- (void)mKeys:(id)s {
+    if (guiding) { if (guideStep == 0 || guideStep == 1) [self openStep:guideStep]; return; }
+    int v = [self tool:[[NSBundle mainBundle] executablePath] with:@[ @"--stato" ]]; v = v >= 100 ? v - 100 : 0; if ([[NSUserDefaults standardUserDefaults] boolForKey:@"folders"]) v |= 4;
+    skipFolders = NO; NSArray *l = @[ @"Accessibility", @"ScreenCapture", @"SystemPolicyDesktopFolder", @"SystemPolicyDocumentsFolder", @"SystemPolicyDownloadsFolder" ];
+    for (int i = 0; i < 5; i++) if (!(v & 1 << (i < 2 ? i : 2))) [self tool:@"/usr/bin/tccutil" with:@[ @"reset", [l objectAtIndex:i], @"io.github.superlongevity.lostisland" ]];
+    [[NSUserDefaults standardUserDefaults] setObject:@0 forKey:@"guideAsked"]; [[NSUserDefaults standardUserDefaults] setBool:YES forKey:@"guiding"]; [self resume]; }
 - (void)resume {
     if (guiding) return;
     guiding = YES; guideStep = -1; [[NSUserDefaults standardUserDefaults] setBool:YES forKey:@"asked"]; [self guard];
@@ -890,11 +926,19 @@ static int firstRun(void) {
 }
 - (void)guide {
     if (![sheet isVisible]) { [self endGuide]; return; }
-    int k = !(rights & 4) ? 2 : !(rights & 1) ? 0 : !(rights & 2) ? 1 : 3; if (k == guideStep) return;
+    int k = !(rights & 1) ? 0 : !(rights & 4) && !skipFolders ? 2 : !(rights & 2) ? 1 : 3; if (k == guideStep) return;
     guideStep = k;
     if (k == 2) [self performSelectorInBackground:@selector(folders) withObject:nil];
-    else if (k < 2) { listenAccess(k ? "CGRequestScreenCaptureAccess" : "CGRequestListenEventAccess"); [self pane:k ? @"ScreenCapture" : @"ListenEvent"]; }
+    else if (k < 2) {
+        NSUserDefaults *d = [NSUserDefaults standardUserDefaults]; int did = [[d objectForKey:@"guideAsked"] intValue];
+        if (did >> k & 1) [self openStep:k]; else { [d setObject:[NSNumber numberWithInt:did | 1 << k] forKey:@"guideAsked"]; [APP activateIgnoringOtherApps:YES]; if (k) listenAccess("CGRequestScreenCaptureAccess"); else askKeys(); }
+    }
+    else if (granted("CGPreflightScreenCaptureAccess")) [self endGuide];
     else { [self stopGuide]; [self performSelector:@selector(restart) withObject:nil afterDelay:.5]; }
+}
+- (void)openStep:(int)k {
+    if (k) { void *(*f)(NSRect, unsigned, unsigned, unsigned) = (void *(*)(NSRect, unsigned, unsigned, unsigned))dlsym((void*)-2, "CGWindowListCreateImage"), *i = f ? f(R(0, 0, 1, 1), 1, 0, 0) : 0; if (i) CFRelease(i); } else askKeys();
+    [self pane:k ? @"ScreenCapture" : @"Accessibility"];
 }
 - (void)pane:(NSString*)p { [[NSWorkspace sharedWorkspace] openURL:[NSURL URLWithString:[@"x-apple.systempreferences:com.apple.preference.security?Privacy_" stringByAppendingString:p]]]; }
 - (void)stopGuide { guiding = NO; [guideTimer invalidate]; guideTimer = nil; [[NSUserDefaults standardUserDefaults] setBool:NO forKey:@"guiding"]; [self showRights]; }
@@ -935,7 +979,7 @@ static int firstRun(void) {
     int ok = 0; NSArray *l = @[ @"Desktop", @"Documents", @"Downloads" ]; for (int i = 0; i < 3; i++) if ([FM contentsOfDirectoryAtPath:[NSHomeDirectory() stringByAppendingPathComponent:[l objectAtIndex:i]] error:0]) ok++;
     [self performSelectorOnMainThread:@selector(foldered:) withObject:[NSNumber numberWithInt:ok] waitUntilDone:NO];
 } }
-- (void)foldered:(NSNumber*)n { if ([n intValue] == 3) { [[NSUserDefaults standardUserDefaults] setBool:YES forKey:@"folders"]; return; } [self endGuide]; [self pane:@"FilesAndFolders"]; }
+- (void)foldered:(NSNumber*)n { if ([n intValue] == 3) { [[NSUserDefaults standardUserDefaults] setBool:YES forKey:@"folders"]; return; } skipFolders = YES; }
 - (void)restart { [APP terminate:nil]; }
 - (void)openOptions { [self hide]; tab = 0; [self page:2]; }
 - (void)optionsKey:(BOOL)on { if (on == (hotOptions != 0)) return; if (!on) { UnregisterEventHotKey(hotOptions); hotOptions = 0; return; } HotKeyID k = { 'LstI', 2 }; if (RegisterEventHotKey(35, 256, k, GetApplicationEventTarget(), 0, &hotOptions)) hotOptions = 0; }
@@ -1027,24 +1071,25 @@ static NSString *changesIn(NSString *t) {
 - (void)updateFailed { [self loadEnd]; [self ask:T(@"Aggiornamento non riuscito", @"Update failed") info:T(@"Lost Island non è stata modificata. Riprova tra poco.", @"Lost Island wasn’t changed. Try again in a moment.") button:nil]; }
 - (void)mNews:(id)s { [self page:1]; }
 - (void)launch {
-    NSUserDefaults *d = [NSUserDefaults standardUserDefaults]; if ([d boolForKey:@"guiding"]) { [d setObject:VERSION forKey:@"seen"]; [self rightsPage]; [self resume]; return; }
+    NSUserDefaults *d = [NSUserDefaults standardUserDefaults]; if (![d objectForKey:@"seen"] && ![FM fileExistsAtPath:[self agentPath]]) [self mLogin:nil]; if ([d boolForKey:@"guiding"]) { [d setObject:VERSION forKey:@"seen"]; [self rightsPage]; [self resume]; return; }
     [d setBool:NO forKey:@"guard"]; if ([[d objectForKey:@"seen"] isEqualToString:VERSION]) { [self openHome]; return; }
     [d setObject:VERSION forKey:@"seen"]; [self page:1];
 }
 - (int)cols { return bat.present ? 7 : 5; }
 - (CGFloat)iconsWidth { char o[8]; [self shown:o]; CGFloat w = 0; for (const char *c = o; *c; c++) if (!running || *c != 't') w += [self wide:*c] + 8; return w > 0 ? w - 8 : 0; }
 - (CGFloat)rowWidth { if (powering || picking) return 268; CGFloat w = [self iconsWidth]; return running ? 270 + (w > 0 ? 20 + w : 0) : timing ? 268 : w; }
+- (CGFloat)under { return [drives count] * 46.0 + (running ? SKY_H : 0); }
 - (NSSize)homeSize {
     int n = (int)[files count]; if (n > 1) n++; int c = [self cols], rows = (n + c - 1) / c; CGFloat w = [self rowWidth] + 44; int row = n < c ? n : c; if (w < row * CELL_W + 40) w = row * CELL_W + 40;
     if ([drives count] && w < 420) w = 420;
-    return S(w, 64 + [drives count] * 46.0 + (rows ? rows * CELL_H + 26 : 0));
+    return S(w, 64 + [self under] + (rows ? rows * CELL_H + 26 : 0));
 }
 - (void)openTimer { timing = YES; [self refreshHome]; }
 - (void)openPower { powering = YES; [self refreshHome]; }
 - (void)closePower { powering = NO; [self refreshHome]; }
 - (void)closeTimer { timing = NO; [self refreshHome]; }
 - (void)tile:(NSArray*)p title:(NSString*)t at:(int)i of:(int)n size:(NSSize)s spots:(NSMutableDictionary*)now still:(BOOL)still {
-    int c = [self cols], row = n < c ? n : c; CGFloat x = (s.width - row * CELL_W) / 2 + i % c * CELL_W, y = s.height - 82 - [drives count] * 46.0 - (i / c + 1) * CELL_H;
+    int c = [self cols], row = n < c ? n : c; CGFloat x = (s.width - row * CELL_W) / 2 + i % c * CELL_W, y = s.height - 82 - [self under] - (i / c + 1) * CELL_H;
     Tile *v = [[Tile alloc] initWithFrame:R(x, y, CELL_W, CELL_H)]; v->owner = self; v->paths = p; v->title = t; [v setAccessibilityLabel:t]; [v setToolTip:t]; [v setWantsLayer:YES]; [face addSubview:v];
     NSString *one = [p count] == 1 ? [p firstObject] : nil, *key = one ? one : @""; id pic = one ? [thumbs objectForKey:one] : nil; if ([pic isKindOfClass:[NSNumber class]]) pic = nil;
     [v build:pic at:i born:one && [born containsObject:one] still:still];
@@ -1054,7 +1099,7 @@ static NSString *changesIn(NSString *t) {
 - (void)tiles:(NSSize)s {
     int n = (int)[files count], i = 0, all = n > 1 ? n + 1 : n; if (!n) { spots = nil; born = nil; return; }
     BOOL still = [[NSWorkspace sharedWorkspace] accessibilityDisplayShouldReduceMotion]; NSMutableDictionary *now = [NSMutableDictionary new]; NSMutableArray *need = [NSMutableArray new]; if (!thumbs) thumbs = [NSMutableDictionary new];
-    NSView *v = [[NSView alloc] initWithFrame:R(0, 0, s.width, s.height)]; [v setLayer:reef(s, s.height - 60 - [drives count] * 46.0, n, still)]; [v setWantsLayer:YES]; [face addSubview:v];
+    NSView *v = [[NSView alloc] initWithFrame:R(0, 0, s.width, s.height)]; [v setLayer:reef(s, s.height - 60 - [self under], n, still)]; [v setWantsLayer:YES]; [face addSubview:v];
     if (n > 1) [self tile:[NSArray arrayWithArray:files] title:[NSString stringWithFormat:T(@"Tutti (%d)", @"All (%d)"), n] at:i++ of:all size:s spots:now still:still];
     for (int k = 0; k < n; k++) {
         NSString *p = [files objectAtIndex:k]; if (![thumbs objectForKey:p] && kindOf(p) == IMAGE) { [thumbs setObject:@0 forKey:p]; [need addObject:p]; }
@@ -1084,7 +1129,8 @@ static NSString *changesIn(NSString *t) {
 - (void)removeFiles:(NSArray*)p { for (NSUInteger i = 0; i < [p count]; i++) [thumbs removeObjectForKey:[p objectAtIndex:i]]; [files removeObjectsInArray:p]; [self saveFiles]; if (mode == HOME) [self showShelf]; }
 - (void)hot:(BOOL)h { if (!h && zone >= 0) { zone = -1; [face setNeedsDisplay:YES]; } }
 - (BOOL)accepts:(id)s {
-    if ((mode != DROP && mode != HOME) || [s draggingSource]) return NO;
+    if ((mode != DROP && mode != HOME && !(mode == DESIGN && kit == 1)) || [s draggingSource]) return NO;
+    if (mode == DESIGN && ![[s draggingPasteboard] availableTypeFromArray:@[ @"public.file-url", @"public.png", @"public.tiff" ]]) return NO;
     NSPoint p = [s draggingLocation]; NSRect f = [face frame];
     if (!(p.x > f.origin.x - 30 && p.x < f.origin.x + f.size.width + 30 && p.y > f.origin.y - 30)) return NO;
     if (mode == DROP) { int l[6], n = [self zones:l], z = (int)((p.x - f.origin.x) / f.size.width * n); z = p.x < f.origin.x ? 0 : z >= n ? n - 1 : z; z = l[z]; if (z != zone) { zone = z; [face setNeedsDisplay:YES]; } }
@@ -1104,10 +1150,12 @@ static NSString *changesIn(NSString *t) {
     Chip *c = [[Chip alloc] initWithFrame:R(x, y - z / 2, z, z)]; c->title = t; c->icon = g; c->act = a; [c setAccessibilityLabel:t]; [c setToolTip:t]; [face addSubview:c]; return c;
 }
 - (void)fillFace:(NSSize)s {
-    NSArray *old = [face subviews]; while ([old count]) { [[old lastObject] removeFromSuperview]; old = [face subviews]; }
+    NSArray *old = [face subviews]; while ([old count]) { [[old lastObject] removeFromSuperview]; old = [face subviews]; } paint = nil;
     __unsafe_unretained Island *me = self;
     if (mode == HOME) {
-        CGFloat x = (s.width - [self rowWidth]) / 2, y = s.height - 46, m = s.height - 32; [self tiles:s];
+        CGFloat x = (s.width - [self rowWidth]) / 2, y = s.height - 46, m = s.height - 32;
+        if (running) { double t = [self seconds], low = s.height - 64 - [self under]; [self scene:dusk(s, [files count] ? low : 0, low + SKY_H, ![files count], span > 0 ? 1 - t / span : 0, paused ? 0 : t, [self still]) size:s]; }
+        [self tiles:s]; if (running) [self cover:s];
         if (powering) {
             [self round:'x' label:T(@"Indietro", @"Back") x:x + 240 y:m size:28 act:^{ [me closePower]; }];
         } else if (picking) {
@@ -1134,7 +1182,7 @@ static NSString *changesIn(NSString *t) {
                     NSString *t = [NSString stringWithFormat:@"%@ %@, %@", T(@"Batteria", @"Battery"), charge(bat), batteryState(bat)]; Chip *v = [[Chip alloc] initWithFrame:R(e, m - 18, [self wide:'p'], 36)];
                     v->bat = bat; v->icon = 'p'; v->title = t; v->act = ^{ [me openPower]; }; [v setAccessibilityLabel:t]; [v setToolTip:t]; [face addSubview:v]; e += [self wide:'p'] + 8; continue;
                 }
-                char c = o[i]; [self round:c label:c == 't' ? @"Timer" : c == 'c' ? T(@"Calcolatrice", @"Calculator") : c == 'm' ? T(@"Screenshot di tutto lo schermo", @"Screenshot of the whole screen") : c == 'b' ? T(@"Bottiglia con messaggio", @"Message in a bottle") : T(@"QR code di ciò che hai copiato", @"QR code of what you copied") x:e y:m size:36 act:^{ if (c == 't') [me openTimer]; else if (c == 'c') [me openCalc]; else if (c == 'm') [me shoot]; else if (c == 'b') [me openSea]; else [me openQR]; }]; e += 44;
+                char c = o[i]; [self round:c label:c == 't' ? @"Timer" : c == 'c' ? T(@"Calcolatrice", @"Calculator") : c == 'm' ? T(@"Screenshot di tutto lo schermo", @"Screenshot of the whole screen") : c == 'b' ? T(@"Bottiglia con messaggio", @"Message in a bottle") : c == 'd' ? @"Design" : T(@"QR code di ciò che hai copiato", @"QR code of what you copied") x:e y:m size:36 act:^{ if (c == 't') [me openTimer]; else if (c == 'c') [me openCalc]; else if (c == 'm') [me shoot]; else if (c == 'b') [me openSea]; else if (c == 'd') [me openDesign]; else [me openQR]; }]; e += 44;
             }
         }
         for (NSUInteger i = 0; i < [drives count]; i++) { NSDictionary *d = [drives objectAtIndex:i]; [self chip:T(@"Espelli", @"Eject") x:s.width - 98 y:s.height - 96 - i * 46.0 w:76 strong:NO act:^{ [me eject:d]; }]; }
@@ -1150,7 +1198,10 @@ static NSString *changesIn(NSString *t) {
         [self chip:T(@"Copia", @"Copy") x:20 y:s.height - 44 w:66 strong:NO act:^{ [me copyResult]; }]; copyChip = [[face subviews] lastObject]; calcCopied = NO;
     } else if (mode == HUNG) {
         [self chip:T(@"Aspetta", @"Wait") x:s.width - 172 y:s.height / 2 - 14 w:72 strong:NO act:^{ [me hide]; }]; [self chip:T(@"Chiudi", @"Close") x:s.width - 94 y:s.height / 2 - 14 w:72 strong:NO act:^{ [me killHung]; }]; ((Chip*)[[face subviews] lastObject])->red = YES;
+    } else if (mode == DESIGN) {
+        [self fillDesign:s];
     } else if (mode == QR) {
+        [self scene:pool(s, [self still]) size:s]; [self cover:s];
         if (qrNet) [self chip:qrWifi ? T(@"Solo testo", @"Text only") : T(@"Accesso al Wi-Fi", @"Join Wi-Fi") x:s.width / 2 - 82 y:16 w:130 strong:NO act:^{ [me flipQR]; }];
         [self round:'x' label:T(@"Chiudi", @"Close") x:qrNet ? s.width / 2 + 54 : s.width / 2 - 14 y:30 size:28 act:^{ [me goBack]; }];
     } else if (mode == DISK) {
@@ -1182,8 +1233,9 @@ static NSString *changesIn(NSString *t) {
     } else if (mode == WORK) {
         [self chip:jobBusy ? T(@"Annulla", @"Cancel") : T(@"Nascondi", @"Hide") x:s.width - 88 y:9 w:78 strong:NO act:^{ [me workButton]; }];
     } else if (mode == DONE) {
-        [self chip:@"+5 min" x:s.width - 158 y:14 w:62 strong:NO act:^{ [me startMinutes:5]; [me hide]; }];
-        [self chip:T(@"Chiudi", @"Close") x:s.width - 90 y:14 w:70 strong:YES act:^{ [me hide]; }];
+        [self scene:dusk(s, 0, s.height - 48, YES, 1, 0, [self still]) size:s]; [self cover:s];
+        [self chip:@"+5 min" x:s.width - 158 y:s.height - 44 w:62 strong:NO act:^{ [me startMinutes:5]; [me hide]; }];
+        [self chip:T(@"Chiudi", @"Close") x:s.width - 90 y:s.height - 44 w:70 strong:YES act:^{ [me hide]; }];
     }
     [face setNeedsDisplay:YES];
 }
@@ -1219,9 +1271,9 @@ static NSString *changesIn(NSString *t) {
     if (mode == QR && m != QR) [self shareEnd];
     if (mode == SEA && m != SEA) [self seaLeft];
     [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(hide) object:nil]; [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(gone) object:nil];
-    [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(leaveCheck) object:nil];
+    [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(leaveCheck) object:nil]; [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(designLeave) object:nil];
     BOOL fresh = mode == HIDDEN; mode = m; if (m == HOME) [self pruneFiles]; else picking = timing = powering = NO;
-    NSSize s = m == HOME ? [self homeSize] : m == DROP ? S(dropKind == WORDS ? 230 : 20 + 136 * [self zones:(int[6]){ 0 }], 92) : m == PICK ? S(166 + 68 * [formatsFor(dropKind) count], 56) : m == WORK ? S(466, 46) : m == LOAD ? S(374, 46) : m == CROP ? S(580, 430) : m == DISK ? S(438, 60) : m == SEA ? (seaStep == 2 ? S(500, seaLuck ? 270 : 312) : S(500, 226)) : m == HUNG ? S(502, 64) : m == QR ? S(262, sharing ? 336 : 316) : m == CALC ? S(274, 413) : m == CLIP ? [self clipSize] : m == DONE ? S(330, 56) : S(300, 46);
+    NSSize s = m == HOME ? [self homeSize] : m == DROP ? S([self dropWidth], 92) : m == PICK ? S(166 + 68 * [formatsFor(dropKind) count], 56) : m == WORK ? S(466, 46) : m == LOAD ? S(374, 46) : m == CROP ? S(580, 430) : m == DISK ? S(438, 60) : m == SEA ? (seaStep == 2 ? S(500, seaLuck ? 270 : 312) : S(500, 226)) : m == HUNG ? S(502, 64) : m == QR ? S(262, sharing ? 336 : 316) : m == CALC ? S(274, 413) : m == CLIP ? [self clipSize] : m == DESIGN ? [self designSize] : m == DONE ? S(340, 132) : S(300, 46);
     if (fresh || ![panel isVisible]) {
         NSScreen *sc = [self screenForMouse]; NSRect f = [sc frame], v = [sc visibleFrame];
         CGFloat bar = f.origin.y + f.size.height - v.origin.y - v.size.height; if (bar < 24) bar = 24;
@@ -1323,7 +1375,7 @@ static NSString *changesIn(NSString *t) {
 }
 - (void)openByHand { [self openHome]; [self performSelector:@selector(leaveCheck) withObject:nil afterDelay:6]; }
 - (void)goBack { [self openByHand]; qrText = qrNet = nil; qrPic = nil; }
-- (void)toggle { if (mode == HOME || mode == CALC || mode == CROP || mode == SEA || mode == QR || mode == HUNG) [self hide]; else [self openByHand]; }
+- (void)toggle { if (mode == HOME || mode == CALC || mode == CROP || mode == SEA || mode == QR || mode == HUNG || mode == DESIGN) [self hide]; else [self openByHand]; }
 - (void)openHome { [self show:HOME]; if ([drives count]) [self performSelectorInBackground:@selector(scan) withObject:nil]; }
 
 - (void)escape { if (mode == SEA) [self hide]; }
@@ -1407,8 +1459,8 @@ static NSString *changesIn(NSString *t) {
 }
 - (void)stopTicker { [ticker invalidate]; ticker = nil; }
 - (void)startTicker { [self stopTicker]; ticker = [NSTimer timerWithTimeInterval:1 target:self selector:@selector(tick) userInfo:nil repeats:YES]; [ticker setTolerance:.1]; [[NSRunLoop mainRunLoop] addTimer:ticker forMode:kCFRunLoopCommonModes]; }
-- (void)startMinutes:(int)m { picking = timing = powering = NO; running = YES; paused = NO; end = [NSDate timeIntervalSinceReferenceDate] + m * 60; [self startTicker]; [self updateItem]; [self refreshHome]; }
-- (void)addSeconds:(int)s { if (paused) left += s; else end += s; [self updateItem]; [self refreshHome]; }
+- (void)startMinutes:(int)m { picking = timing = powering = NO; running = YES; paused = NO; span = m * 60; end = [NSDate timeIntervalSinceReferenceDate] + span; [self startTicker]; [self updateItem]; [self refreshHome]; }
+- (void)addSeconds:(int)s { span += s; if (paused) left += s; else end += s; [self updateItem]; [self refreshHome]; }
 - (void)togglePause { if (paused) { end = [NSDate timeIntervalSinceReferenceDate] + left; paused = NO; [self startTicker]; } else { left = end - [NSDate timeIntervalSinceReferenceDate]; paused = YES; [self stopTicker]; } [self updateItem]; [self refreshHome]; }
 - (void)stopTimer { running = paused = NO; [self stopTicker]; [self updateItem]; [self refreshHome]; }
 
@@ -1450,7 +1502,7 @@ static NSString *changesIn(NSString *t) {
 - (void)soon { [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(keep) object:nil]; [self performSelector:@selector(keep) withObject:nil afterDelay:.5]; }
 - (void)keep {
     NSMutableDictionary *m = [[[NSUserDefaults standardUserDefaults] persistentDomainForName:@"io.github.superlongevity.lostisland"] mutableCopy]; if (![m objectForKey:@"seen"]) return;
-    NSArray *l = @[ @"guard", @"guiding", @"asked", @"folders" ]; for (NSUInteger i = 0; i < [l count]; i++) [m removeObjectForKey:[l objectAtIndex:i]];
+    NSArray *l = @[ @"guard", @"guiding", @"guideAsked", @"asked", @"folders" ]; for (NSUInteger i = 0; i < [l count]; i++) [m removeObjectForKey:[l objectAtIndex:i]];
     [FM createDirectoryAtPath:[[self spare] stringByDeletingLastPathComponent] withIntermediateDirectories:YES attributes:@{ @"NSFilePosixPermissions": @448 } error:0]; [m writeToFile:[self spare] atomically:YES];
 }
 - (void)applicationDidFinishLaunching:(id)n {
@@ -1504,7 +1556,8 @@ static NSString *changesIn(NSString *t) {
         text(i == 0 ? T(@"Taglia, incolla e cestino", @"Cut, paste and Trash") : i == 1 ? T(@"Screenshot", @"Screenshots") : T(@"Scrivania, Documenti e Download", @"Desktop, Documents and Downloads"), font(13, 0), a, 48, y, 0);
         text(on ? T(@"Attivo", @"On") : T(@"Manca", @"Missing"), font(12, .23), b, W - 32, y, 2);
     }
-    NSString *t = owner->guiding ? owner->guideStep == 2 ? T(@"Premi OK nelle finestre che compaiono.", @"Click OK in the windows that appear.") : T(@"Spunta Lost Island nella pagina aperta.\nSe l’app si chiude, si riapre da sola.", @"Tick Lost Island on the open page.\nIf the app quits, it reopens by itself.") : v == 7 ? T(@"Hai già dato tutti i permessi.", @"All permissions are on.") : T(@"L’isola funziona anche senza,\nma queste funzioni restano spente.", @"The island works without them,\nbut these features stay off.");
+    NSString *t = owner->guiding ? owner->guideStep == 2 ? T(@"Passo 2 di 3. Premi OK nelle tre finestre, una dopo l’altra.", @"Step 2 of 3. Click OK in the three windows, one after another.") : owner->guideStep == 0 ? T(@"Passo 1 di 3. Scegli “Apri Preferenze di Sistema”\ne spunta Lost Island in Accessibilità.", @"Step 1 of 3. Choose “Open System Preferences”\nand tick Lost Island under Accessibility.") : owner->guideStep == 1 ? T(@"Passo 3 di 3. Spunta Lost Island in Registrazione schermo.\nmacOS la chiude: si riapre da sola e hai finito.", @"Step 3 of 3. Tick Lost Island under Screen Recording.\nmacOS quits it: it reopens by itself and you’re done.") : T(@"Un attimo…", @"One moment…") : v == 7 ? T(@"Hai già dato tutti i permessi.", @"All permissions are on.") : T(@"L’isola funziona anche senza,\nma queste funzioni restano spente.", @"The island works without them,\nbut these features stay off.");
+    if (owner->guiding && (owner->guideStep == 0 || owner->guideStep == 1)) text(T(@"Non è nell’elenco? Trascinala lì", @"Not on the list? Drag it there"), font(12, .23), a, W - 82, 34, 2);
     [t drawInRect:R(28, H - 226, W - 56, 36) withAttributes:@{ @"NSFont": font(12, 0), @"NSColor": b }];
 }
 @end
@@ -1523,7 +1576,7 @@ static void fileEvents(void *s, void *x, unsigned long n, void *paths, const uns
 static void powerChanged(void *ctx) { [(Island*)gDelegate power]; }
 
 int main(int argc, char **argv) { @autoreleasepool {
-    if (argc > 1 && strlen(argv[1]) == 7 && argv[1][2] == 's') return 100 + (granted("CGPreflightListenEventAccess") ? 1 : 0) + (granted("CGPreflightScreenCaptureAccess") ? 2 : 0);
+    if (argc > 1 && strlen(argv[1]) == 7 && argv[1][2] == 's') return 100 + (keysOn() ? 1 : 0) + (granted("CGPreflightScreenCaptureAccess") ? 2 : 0);
     gIt = [[[NSLocale preferredLanguages] firstObject] hasPrefix:@"it"];
     if (![FM fileExistsAtPath:[[[NSBundle mainBundle] bundlePath] stringByAppendingPathComponent:@"Contents/Resources/pronta"]]) return firstRun();
     NSApplication *a = APP; [a setActivationPolicy:1]; gDelegate = [Island new]; [a setDelegate:gDelegate]; [a run];

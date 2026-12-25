@@ -224,3 +224,9 @@ extern void *dispatch_semaphore_create(long v); extern long dispatch_semaphore_s
 @interface CALayer (IslandReef) - (CALayer*)superlayer; - (void)setContentsGravity:(NSString*)g; @end
 @interface NSImage (IslandReef) - (id)layerContentsForContentsScale:(CGFloat)s; @end
 @interface NSDictionary (IslandKeep) - (NSArray*)allKeys; @end
+@interface NSObject (IslandDesign) - (void)showSamplerWithSelectionHandler:(void(^)(NSColor*))h; @end
+@interface NSColor (IslandDesign) - (CGFloat)greenComponent; - (CGFloat)blueComponent; @end
+@interface NSString (IslandDesign) - (NSString*)uppercaseString; @end
+extern const id kCGColorSpaceSRGB; extern void *CGColorSpaceCreateWithName(id n); extern void CGColorSpaceRelease(void *s); extern void *CGBitmapContextCreate(void *d, unsigned long w, unsigned long h, unsigned long bits, unsigned long row, void *s, unsigned info); extern void CGContextDrawImage(void *c, NSRect r, void *i); extern void CGContextRelease(void *c);
+extern void free(void *p);
+@interface CALayer (IslandVeil) - (void)setMask:(CALayer*)m; @end

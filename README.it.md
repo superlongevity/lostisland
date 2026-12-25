@@ -38,10 +38,10 @@ Ferma lì il puntatore, oppure premi **⌘ ↓**. Trovi quello che ti serve senz
 ## Installazione
 
 1. Scarica [`Lost-Island.dmg`](https://github.com/superlongevity/lostisland/releases/latest/download/Lost-Island.dmg) e aprilo.
-2. Tieni premuto **Ctrl**, clicca su **Lost Island** e scegli **Apri**. Conferma con **Apri**.
+2. Tieni premuto **Ctrl**, clicca su **Lost Island** e scegli **Apri**. Se vedi solo **Sposta nel Cestino** e **Annulla**, premi **Annulla** e ripeti: la seconda volta compare **Apri**.
 3. Premi **Installa**. L'app si copia nelle Applicazioni e si apre da sola.
 
-Il passaggio con Ctrl serve solo la prima volta, perché l'app non è autenticata da Apple. Sui macOS più recenti, se non basta, vai in **Impostazioni di Sistema > Privacy e sicurezza** e scegli **Apri comunque**.
+Serve solo la prima volta, perché l'app non è autenticata da Apple. Su macOS 15 Sequoia e successivi apri l'app, chiudi l'avviso, vai in **Impostazioni di Sistema > Privacy e sicurezza** e scegli **Apri comunque**.
 
 La sua icona è in alto a destra, nella barra dei menu.
 
@@ -73,7 +73,8 @@ L'app non è autenticata da Apple. Durante l'installazione prova a firmarsi con 
 - **Scegli** per il tempo che vuoi tu, fino a 999 minuti. L'ultimo resta memorizzato.
 - Pausa, un minuto in più, stop.
 - Il conto alla rovescia continua accanto all'icona nella barra dei menu.
-- Allo scadere, l'isola scende e te lo dice.
+- Mentre scorre, il sole tramonta sul mare. Più è basso, meno manca.
+- Quando il tempo è scaduto escono le stelle e l'isola ti avvisa.
 
 ### Calcolatrice
 
@@ -122,6 +123,16 @@ L'app non è autenticata da Apple. Durante l'installazione prova a firmarsi con 
 - Finché è collegata, la ritrovi aprendo l'isola.
 - Se un file è ancora in uso, l'isola te lo dice e non forza nulla.
 
+### Design
+
+Strumenti per chi progetta. All'inizio è spento: in **Preferenze > Isola** trascina **Design** sull'isola.
+
+- **Colore:** copi un colore in HEX, RGB o CMYK e l'isola te lo mostra in tutti e tre. Un clic e lo copi. Il contagocce prende qualsiasi colore dallo schermo.
+- **Il CMYK usa il profilo FOGRA39 patinata**, colorimetrico relativo con compensazione del punto di nero.
+- **Palette:** lascia una foto su **Palette** e ottieni i suoi 5 colori principali.
+- **Scala:** scrivi una dimensione base, scegli il rapporto e vedi H1, H2 e H3.
+- **Testo:** Lorem ipsum, con le parole o i paragrafi che ti servono.
+
 ### QR code
 
 - Copia un link, un testo, una foto o un file e premi il pulsante **QR**: compare un codice da inquadrare con l'iPhone.
@@ -162,7 +173,7 @@ L'app non è autenticata da Apple. Durante l'installazione prova a firmarsi con 
 
 ### Preferenze e aggiornamenti
 
-- **Generali:** avvio automatico, capsule, avviso app bloccate, controllo aggiornamenti, scorciatoia, cartella degli screenshot e ora della bottiglia.
+- **Generali:** avvio automatico (già attivo), capsule, avviso app bloccate, controllo aggiornamenti, scorciatoia, cartella degli screenshot e ora della bottiglia.
 - **Isola:** quanto in fretta si apre e da dove. Trascina le icone nell'anteprima per riordinarle o toglierle.
 - **Permessi:** tutti insieme, con lo stato di ciascuno.
 - **Verifica aggiornamenti…** cerca la nuova versione su GitHub e la installa. Il controllo può essere anche giornaliero.
@@ -204,7 +215,7 @@ I permessi sono tutti in **Preferenze**: **Attiva tutto** ti guida dall'uno all'
 
 | Permesso | A cosa serve | È obbligatorio? |
 |---|---|---|
-| **Monitoraggio input** | Riconoscere ⌘X, ⌘C, ⌘V e ⌘⌫ | No. Senza, resta la conferma della copia. |
+| **Accessibilità** | Riconoscere ⌘X, ⌘C, ⌘V e ⌘⌫, nient'altro | No. Senza, resta la conferma della copia. |
 | **Registrazione schermo** | Fare gli screenshot | Solo per questa funzione |
 | **File e cartelle** | Salvare i file convertiti | Solo per queste funzioni |
 

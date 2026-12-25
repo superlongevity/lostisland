@@ -38,10 +38,10 @@ Rest the pointer there, or press **⌘ ↓**. You get what you need without open
 ## Installation
 
 1. Download [`Lost-Island.dmg`](https://github.com/superlongevity/lostisland/releases/latest/download/Lost-Island.dmg) and open it.
-2. Hold **Control**, click **Lost Island** and choose **Open**. Confirm with **Open**.
+2. Hold **Control**, click **Lost Island** and choose **Open**. If you only see **Move to Trash** and **Cancel**, click **Cancel** and repeat: the second time, **Open** appears.
 3. Click **Install**. The app copies itself to Applications and opens.
 
-You only need Control the first time, because the app isn't notarized by Apple. On newer versions of macOS, if that isn't enough, go to **System Settings > Privacy & Security** and choose **Open Anyway**.
+You only need to do this once, because the app isn't notarized by Apple. On macOS 15 Sequoia and later, open the app, close the warning, go to **System Settings > Privacy & Security** and choose **Open Anyway**.
 
 You'll find its icon at the top right, in the menu bar.
 
@@ -73,7 +73,8 @@ During installation, the app tries to sign itself with a key created on your Mac
 - **Choose** sets any time you like, up to 999 minutes. It remembers the last one.
 - Pause, add a minute, stop.
 - The countdown keeps running next to the icon in the menu bar.
-- When time is up, the island drops down and tells you.
+- While it runs, the sun goes down over the sea. The lower it is, the less time is left.
+- When time is up, the stars come out and the island tells you.
 
 ### Calculator
 
@@ -122,6 +123,16 @@ During installation, the app tries to sign itself with a key created on your Mac
 - While it's connected, you'll find it whenever you open the island.
 - If a file is still in use, the island tells you and doesn't force anything.
 
+### Design
+
+A set of tools for people who design. It's off at first: in **Preferences > Island**, drag **Design** onto the island.
+
+- **Color:** copy a color as HEX, RGB or CMYK and the island shows it in all three. Click one to copy it. The dropper picks any color on the screen.
+- **CMYK uses the FOGRA39 coated profile**, relative colorimetric with black point compensation.
+- **Palette:** drop a photo on **Palette** and get its 5 main colors.
+- **Scale:** type a base size, choose a ratio and see H1, H2 and H3.
+- **Text:** Lorem ipsum, as many words or paragraphs as you need.
+
 ### QR code
 
 - Copy a link, some text, a photo or a file and click the **QR** button: a code appears, ready to scan with your iPhone.
@@ -162,7 +173,7 @@ During installation, the app tries to sign itself with a key created on your Mac
 
 ### Preferences and updates
 
-- **General:** open at login, capsules, frozen-app alerts, update checks, shortcut, screenshot folder and bottle time.
+- **General:** open at login (on from the start), capsules, frozen-app alerts, update checks, shortcut, screenshot folder and bottle time.
 - **Island:** how quickly it opens and from where. Drag the icons in the preview to reorder or remove them.
 - **Permissions:** all in one place, with the status of each.
 - **Check for Updates…** looks for the new version on GitHub and installs it. It can also check every day.
@@ -204,7 +215,7 @@ All permissions are in **Preferences**: **Turn On All** walks you through them. 
 
 | Permission | What it's for | Required? |
 |---|---|---|
-| **Input Monitoring** | Recognizing ⌘X, ⌘C, ⌘V and ⌘⌫ | No. Without it, you still get the copy confirmation. |
+| **Accessibility** | Recognizing ⌘X, ⌘C, ⌘V and ⌘⌫, nothing else | No. Without it, you still get the copy confirmation. |
 | **Screen Recording** | Taking screenshots | Only for this feature |
 | **Files and Folders** | Saving converted files | Only for these features |
 
@@ -220,7 +231,7 @@ Your images in **Pictures > Lost Island** and the files on the shelf stay where 
 
 ## Development
 
-Lost Island is a native Objective-C app with no external libraries. It builds on Linux with LLVM 18, without Xcode. Creating the icon and the DMG also requires Python 3 with Pillow.
+Lost Island is a native Objective-C app with no external libraries. It builds on Linux with LLVM 18, without Xcode. Creating the icon and the DMG also requires Python 3 with Pillow. The CMYK table comes from the FOGRA39L Coated profile, which is free of known copyright restrictions: `fogra.py` rebuilds it.
 
 ```bash
 export LLD=/usr/lib/llvm-18/bin/ld64.lld
