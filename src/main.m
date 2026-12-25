@@ -3,13 +3,15 @@
 #include "news.h"
 #define BUSY(m) ((m) == DONE || (m) == CALC || (m) == PICK || (m) == CROP || (m) == SEA || (m) == QR || (m) == HUNG)
 
-#define VERSION @"0.27.3"
+#define VERSION @"0.28.0"
 #define APP [NSApplication sharedApplication]
 #define FM [NSFileManager defaultManager]
 #define T(a, b) (gIt ? (a) : (b))
 #define RGB(r, g, b, a) [NSColor colorWithSRGBRed:(r)/255.0 green:(g)/255.0 blue:(b)/255.0 alpha:(a)]
 #define PANEL_W 760
-#define PANEL_H 520
+#define PANEL_H 560
+#define CELL_W 82
+#define CELL_H 92
 
 extern id IOPSCopyPowerSourcesInfo(void) __attribute__((ns_returns_retained));
 extern id IOPSCopyPowerSourcesList(id info) __attribute__((ns_returns_retained));
@@ -173,7 +175,7 @@ static void glyphIn(char g, CGFloat x, CGFloat y, CGFloat k, NSColor *c) {
     @public Mode mode; Battery bat; double end, left; BOOL running, paused;
     NSString *noteTitle, *noteValue; NSColor *noteColor;
     NSPanel *panel; NSView *root; Face *face; CALayer *shape; NSStatusItem *item; NSTimer *ticker; NSButton *loginItem;
-    NSRect area; int warned; double openedAt, quiet; BOOL wasInside; NSButton *edgeItem; NSMutableArray *files; NSInteger dragCount;
+    NSRect area; int warned; double openedAt, quiet; BOOL wasInside; NSButton *edgeItem; NSMutableArray *files; NSArray *born; NSMutableDictionary *spots, *thumbs; NSInteger dragCount;
     BOOL picking, typed, calcCopied, cutWait; int custom, calcDone, beat; char calc[80]; Chip *copyChip; NSTimer *watcher; NSInteger clipCount; double cutAt, cmdAt; NSString *clipTitle, *clipText; NSImage *clipIcon; NSButton *clipItem, *keyItem, *peekItem; Sheet *sheet;
     int zone, dropped, jobKind; Kind dropKind; NSArray *dropPaths, *jobIn; NSString *jobFormat, *workTitle; NSTimer *workTimer; double workPart, jobStart; volatile double jobPart; volatile BOOL jobStop; BOOL jobBusy, workAway, edgeWait, shooting, cropFlip, timing, guiding, probing, fromTop; NSRect nearScreen; double nearUntil; int warmAt; int pageKind, tab, speed; id hungApp; NSImage *hungIcon; NSMutableDictionary *hungSince; double hungPoll, hungShown; NSTimer *hungTimer; NSButton *hungItem, *updItem; BOOL checking, loading; volatile double loadPart; double loadSeen; NSString *loadName; NSTimer *loadTimer; void *hot, *hotOptions; NSTimer *activeTimer; NSPoint lastMouse; BOOL recording; NSString *hotHint; NSButton *hotButton; NSPopUpButton *speedMenu, *shotMenu; NSSlider *hourBar; Arrange *arrange; int rights, guideStep; NSTimer *guideTimer; NSView *rightsView; int seaStep, seaLuck; BOOL ejecting; NSString *draft, *seaText; NSTextField *field; NSTimer *tideTimer; NSString *qrText, *qrNet; NSImage *qrPic; BOOL qrWifi; NSArray *sharing; NSString *shareTmp; NSTimer *shareTimer; double shareAt; NSArray *drives; NSDictionary *drive; id activity; Crop *crop; int cropPick, dropCount;
     void *stream; NSArray *trackSrc; NSMutableDictionary *trackRoots, *trackSizes; NSMutableArray *trackLive; double trackTotal, trackDone, trackStart, trackMoved; BOOL trackShown;
@@ -283,7 +285,8 @@ static void fitted(NSString *t, CGFloat big, CGFloat small, CGFloat weight, NSCo
 }
 @end
 
-@interface Tile : NSView { @public __unsafe_unretained Island *owner; NSArray *paths; NSString *title; BOOL over, closing, dragging; NSEvent *press; NSMutableArray *icons; } @end
+#include "reef.h"
+@interface Tile : NSView { @public __unsafe_unretained Island *owner; NSArray *paths; NSString *title; BOOL over, closing, dragging; NSEvent *press; CALayer *skin, *photo; NSView *cross; BOOL burst; } @end
 @implementation Tile
 - (instancetype)initWithFrame:(NSRect)r {
     if ((self = [super initWithFrame:r])) {
@@ -293,39 +296,59 @@ static void fitted(NSString *t, CGFloat big, CGFloat small, CGFloat weight, NSCo
     return self;
 }
 - (void)drawRect:(NSRect)r {
-    NSSize s = [self bounds].size; int n = (int)[paths count]; if (n > 3) n = 3;
-    if (over) { [RGB(255, 255, 255, .13) setFill]; [[NSBezierPath bezierPathWithRoundedRect:R(1, 0, s.width - 2, s.height) xRadius:12 yRadius:12] fill]; }
-    if (!icons) { icons = [NSMutableArray new]; for (int i = 0; i < n; i++) [icons addObject:[[NSWorkspace sharedWorkspace] iconForFile:[paths objectAtIndex:i]]]; }
-    for (int i = n - 1; i >= 0; i--) [(NSImage*)[icons objectAtIndex:i] drawInRect:R(s.width / 2 - 20 + i * 5 - (n - 1) * 2.5, 26 + i * 2, 40, 40)];
-    NSMutableParagraphStyle *g = [NSMutableParagraphStyle new]; [g setLineBreakMode:5];
+    NSSize s = [self bounds].size; NSMutableParagraphStyle *g = [NSMutableParagraphStyle new]; [g setLineBreakMode:5];
 #if __arm64__
     [g setAlignment:1];
 #else
     [g setAlignment:2];
 #endif
-    [title drawInRect:R(4, 6, s.width - 8, 15) withAttributes:@{ @"NSFont": font(10.5, .23), @"NSColor": [NSColor whiteColor], @"NSParagraphStyle": g }];
-    if (over) { [RGB(255, 255, 255, .92) setFill]; [[NSBezierPath bezierPathWithRoundedRect:R(s.width - 20, s.height - 20, 17, 17) xRadius:8.5 yRadius:8.5] fill]; glyphIn('x', s.width - 11.5, s.height - 11.5, .7, ink()); }
+    [title drawInRect:R(5, 3, s.width - 10, 15) withAttributes:@{ @"NSFont": font(10.5, .23), @"NSColor": [NSColor whiteColor], @"NSParagraphStyle": g }];
 }
-- (BOOL)onClose:(NSEvent*)e { NSPoint p = [self convertPoint:[e locationInWindow] fromView:nil]; NSSize s = [self bounds].size; return p.x >= s.width - 24 && p.x <= s.width && p.y >= s.height - 24 && p.y <= s.height; }
+- (NSView*)hitTest:(NSPoint)p { return [super hitTest:p] ? self : nil; }
+- (void)fill:(id)i { [CATransaction begin]; [CATransaction setDisableActions:YES]; [photo setContents:i]; [photo setContentsGravity:@"resizeAspectFill"]; [photo setMasksToBounds:YES]; [photo setCornerRadius:29]; [photo setFrame:R(11, 11, 58, 58)]; [CATransaction commit]; }
+- (void)swell { brief(skin, @"transform.scale", .2, 1, .5, @"easeOut"); brief(skin, @"opacity", 0, 1, .25, @"easeOut"); brief(skin, @"position.y", 8, 40, .6, @"easeOut"); }
+- (void)build:(id)picture at:(int)i born:(BOOL)born still:(BOOL)still {
+    NSSize s = [self bounds].size; NSView *h = [[NSView alloc] initWithFrame:R(0, 0, s.width, s.height)]; CALayer *base = [CALayer layer], *orb = [CALayer layer], *film = sprite(@"bubble", R(0, 0, 80, 80)); NSPoint c = { s.width / 2, 56 }, m = { 40, 40 };
+    [orb setBounds:R(0, 0, 80, 80)]; [orb setPosition:c]; skin = [CALayer layer]; [skin setBounds:R(0, 0, 80, 80)]; [skin setPosition:m]; [base addSublayer:orb]; [orb addSublayer:skin];
+    int n = (int)[paths count]; if (n > 3) n = 3; double z = n > 1 ? 32 : 38;
+    for (int k = n - 1; k >= 0; k--) { photo = [CALayer layer]; [photo setContents:[[[NSWorkspace sharedWorkspace] iconForFile:[paths objectAtIndex:k]] layerContentsForContentsScale:2]]; [photo setFrame:R(40 - z / 2 + k * 6 - (n - 1) * 3, 40 - z / 2 + k * 3 - (n - 1) * 1.5, z, z)]; [skin addSublayer:photo]; }
+    if (picture) [self fill:picture]; [skin addSublayer:film]; [h setLayer:base]; [h setWantsLayer:YES]; [self addSubview:h];
+    cross = [[Cross alloc] initWithFrame:R(c.x + 16, 72, 18, 18)]; [cross setHidden:YES]; [self addSubview:cross];
+    if (still) return;
+    double t = 2.4 + i * 7 % 5 * .31; sway(orb, @"position.y", 53.6, 58, t, YES); sway(orb, @"position.x", c.x - 1.6, c.x + 1.6, t * 1.37, YES); sway(film, @"transform.scale.x", .985, 1.015, t * .71, YES); sway(film, @"transform.scale.y", 1.015, .985, t * .71, YES);
+    if (born) [self swell];
+}
+- (void)hover:(BOOL)o { over = o; [cross setHidden:!o || burst]; [skin setValue:[NSNumber numberWithDouble:o ? 1.07 : 1] forKeyPath:@"transform.scale"]; }
+- (void)pop {
+    if (burst) return; burst = YES; [cross setHidden:YES]; [CATransaction begin]; [CATransaction setDisableActions:YES]; [skin setOpacity:0];
+    brief(skin, @"opacity", 1, 0, .16, @"easeOut"); BOOL still = [[NSWorkspace sharedWorkspace] accessibilityDisplayShouldReduceMotion];
+    if (!still) {
+        brief(skin, @"transform.scale", 1, 1.3, .16, @"easeOut"); static const int c[] = { 90, 220, 255, 190, 110, 255, 255, 110, 180, 255, 255, 255 }; CALayer *o = [(CALayer*)skin superlayer];
+        for (int i = 0; i < 12; i++) { double a = i * .5236 + (i % 3) * .14, d = 26 + i * 5 % 4 * 3.2, k = 5 + i % 3 * 2; const int *q = c + i % 4 * 3; CALayer *p = haze(q[0], q[1], q[2], 40, 40, k * 2, k * 2, 1); [p setOpacity:0]; [o addSublayer:p]; brief(p, @"position.x", 40 + cos(a) * 20, 40 + cos(a) * (d + 10), .42, @"easeOut"); brief(p, @"position.y", 40 + sin(a) * 20, 40 + sin(a) * (d + 10), .42, @"easeOut"); brief(p, @"opacity", 1, 0, .42, @"easeIn"); }
+    }
+    [CATransaction commit];
+}
+- (void)heal { if (!burst) return; burst = NO; [CATransaction begin]; [CATransaction setDisableActions:YES]; [skin setOpacity:1]; [CATransaction commit]; if (![[NSWorkspace sharedWorkspace] accessibilityDisplayShouldReduceMotion]) [self swell]; }
+- (BOOL)onClose:(NSEvent*)e { NSPoint p = [self convertPoint:[e locationInWindow] fromView:nil]; NSSize s = [self bounds].size; return p.x >= s.width / 2 + 13 && p.x <= s.width && p.y >= 69 && p.y <= s.height; }
 - (BOOL)acceptsFirstMouse:(id)e { return YES; }
-- (void)mouseEntered:(id)e { over = YES; [self setNeedsDisplay:YES]; }
-- (void)mouseExited:(id)e { over = NO; [self setNeedsDisplay:YES]; }
-- (void)mouseDown:(NSEvent*)e { press = e; closing = [self onClose:e]; dragging = NO; }
-- (void)mouseUp:(NSEvent*)e { if (closing && [self onClose:e]) [owner performSelector:@selector(removeFiles:) withObject:paths afterDelay:0]; else if ([e clickCount] == 2 && [paths count] == 1 && kindOf([paths firstObject]) == IMAGE) [owner performSelector:@selector(cropPath:) withObject:[paths firstObject] afterDelay:0]; closing = NO; press = nil; }
+- (void)mouseEntered:(id)e { [self hover:YES]; }
+- (void)mouseExited:(id)e { [self hover:NO]; }
+- (void)mouseDown:(NSEvent*)e { if (burst) return; press = e; closing = [self onClose:e]; dragging = NO; }
+- (void)mouseUp:(NSEvent*)e { if (burst) return; if (closing && [self onClose:e]) { [self pop]; [owner performSelector:@selector(removeFiles:) withObject:paths afterDelay:.34]; } else if ([e clickCount] == 2 && [paths count] == 1 && kindOf([paths firstObject]) == IMAGE) [owner performSelector:@selector(cropPath:) withObject:[paths firstObject] afterDelay:0]; closing = NO; press = nil; }
 - (void)mouseDragged:(NSEvent*)e {
     if (closing || dragging || !press) return;
     NSPoint a = [press locationInWindow], b = [e locationInWindow]; CGFloat dx = b.x - a.x, dy = b.y - a.y; if (dx * dx + dy * dy < 16) return;
     dragging = YES; NSMutableArray *l = [NSMutableArray new]; NSSize s = [self bounds].size;
     for (NSUInteger i = 0; i < [paths count]; i++) {
         NSString *p = [paths objectAtIndex:i]; NSDraggingItem *d = [[NSDraggingItem alloc] initWithPasteboardWriter:[NSURL fileURLWithPath:p]];
-        CGFloat o = i < 4 ? i * 4 : 12; [d setDraggingFrame:R(s.width / 2 - 20 + o, 26 - o, 40, 40) contents:[[NSWorkspace sharedWorkspace] iconForFile:p]]; [l addObject:d];
+        CGFloat o = i < 4 ? i * 4 : 12; [d setDraggingFrame:R(s.width / 2 - 20 + o, 36 - o, 40, 40) contents:[[NSWorkspace sharedWorkspace] iconForFile:p]]; [l addObject:d];
     }
-    [self beginDraggingSessionWithItems:l event:press source:self];
+    [self beginDraggingSessionWithItems:l event:press source:self]; [self pop];
 }
 - (NSUInteger)draggingSession:(id)s sourceOperationMaskForDraggingContext:(NSInteger)c { return c == 0 ? ~0ul : 0; }
 - (void)draggingSession:(id)s endedAtPoint:(NSPoint)p operation:(NSUInteger)o {
     dragging = NO; press = nil;
-    if (o) [owner performSelector:@selector(removeFiles:) withObject:paths afterDelay:0]; else [owner performSelector:@selector(leaveCheck) withObject:nil afterDelay:1];
+    if (!o) [self heal]; if (o) [owner performSelector:@selector(removeFiles:) withObject:paths afterDelay:0]; else [owner performSelector:@selector(leaveCheck) withObject:nil afterDelay:1];
 }
 @end
 
@@ -399,7 +422,6 @@ static void fitted(NSString *t, CGFloat big, CGFloat small, CGFloat weight, NSCo
         CGFloat low = [o->drives count] * 46.0;
         for (NSUInteger i = 0; i < [o->drives count]; i++) driveRow([o->drives objectAtIndex:i], 24, s.height - 82 - i * 46.0, 150);
         if (low > 0) { [RGB(255, 255, 255, .12) setFill]; [[NSBezierPath bezierPathWithRoundedRect:R(24, s.height - 61, s.width - 48, 1) xRadius:.5 yRadius:.5] fill]; }
-        if ([o->files count]) { [RGB(255, 255, 255, .12) setFill]; [[NSBezierPath bezierPathWithRoundedRect:R(24, s.height - 65 - low, s.width - 48, 1) xRadius:.5 yRadius:.5] fill]; }
         if (o->bat.present) {
             batteryGlyph(22, m, o->bat);
             NSString *pc = [NSString stringWithFormat:@"%d%%", o->bat.level]; id f = digits(17, .3);
@@ -1006,35 +1028,51 @@ static NSString *changesIn(NSString *t) {
 - (int)cols { return bat.present ? 7 : 5; }
 - (CGFloat)rowWidth { char o[6]; int n = [self shown:o]; if (picking) return 268; if (running) { if (strchr(o, 't')) n--; return 270 + (n ? 12 + 44 * n : 0); } return timing ? 268 : 44 * n - 8; }
 - (NSSize)homeSize {
-    int n = (int)[files count]; if (n > 1) n++; int c = [self cols], rows = (n + c - 1) / c; CGFloat w = (bat.present ? 222 : 24) + [self rowWidth] + 22; if (n && w < c * 68 + 68) w = c * 68 + 68;
+    int n = (int)[files count]; if (n > 1) n++; int c = [self cols], rows = (n + c - 1) / c; CGFloat w = (bat.present ? 222 : 24) + [self rowWidth] + 22; int row = n < c ? n : c; if (w < row * CELL_W + 40) w = row * CELL_W + 40;
     if ([drives count] && w < 420) w = 420;
-    return S(w, 64 + [drives count] * 46.0 + (rows ? rows * 80 + 8 : 0));
+    return S(w, 64 + [drives count] * 46.0 + (rows ? rows * CELL_H + 26 : 0));
 }
 - (void)openTimer { timing = YES; [self refreshHome]; }
 - (void)closeTimer { timing = NO; [self refreshHome]; }
-- (void)tile:(NSArray*)p title:(NSString*)t at:(int)i size:(NSSize)s {
-    int c = [self cols]; Tile *v = [[Tile alloc] initWithFrame:R((s.width - c * 68) / 2 + i % c * 68, s.height - 64 - [drives count] * 46.0 - (i / c + 1) * 80, 68, 74)];
-    v->owner = self; v->paths = p; v->title = t; [v setAccessibilityLabel:t]; [v setToolTip:t]; [face addSubview:v];
+- (void)tile:(NSArray*)p title:(NSString*)t at:(int)i of:(int)n size:(NSSize)s spots:(NSMutableDictionary*)now still:(BOOL)still {
+    int c = [self cols], row = n < c ? n : c; CGFloat x = (s.width - row * CELL_W) / 2 + i % c * CELL_W, y = s.height - 82 - [drives count] * 46.0 - (i / c + 1) * CELL_H;
+    Tile *v = [[Tile alloc] initWithFrame:R(x, y, CELL_W, CELL_H)]; v->owner = self; v->paths = p; v->title = t; [v setAccessibilityLabel:t]; [v setToolTip:t]; [v setWantsLayer:YES]; [face addSubview:v];
+    NSString *one = [p count] == 1 ? [p firstObject] : nil, *key = one ? one : @""; id pic = one ? [thumbs objectForKey:one] : nil; if ([pic isKindOfClass:[NSNumber class]]) pic = nil;
+    [v build:pic at:i born:one && [born containsObject:one] still:still];
+    NSArray *was = [spots objectForKey:key]; double u = x - s.width / 2, w = y - s.height; [now setObject:@[ [NSNumber numberWithDouble:u], [NSNumber numberWithDouble:w] ] forKey:key];
+    if (was && !still) { double du = [[was objectAtIndex:0] doubleValue] - u, dw = [[was objectAtIndex:1] doubleValue] - w; if (du) brief([v layer], @"transform.translation.x", du, 0, .32, @"easeInEaseOut"); if (dw) brief([v layer], @"transform.translation.y", dw, 0, .32, @"easeInEaseOut"); }
 }
 - (void)tiles:(NSSize)s {
-    int n = (int)[files count], i = 0;
-    if (n > 1) [self tile:[NSArray arrayWithArray:files] title:[NSString stringWithFormat:T(@"Tutti (%d)", @"All (%d)"), n] at:i++ size:s];
-    for (int k = 0; k < n; k++) { NSString *p = [files objectAtIndex:k]; [self tile:@[ p ] title:[p lastPathComponent] at:i++ size:s]; }
+    int n = (int)[files count], i = 0, all = n > 1 ? n + 1 : n; if (!n) { spots = nil; born = nil; return; }
+    BOOL still = [[NSWorkspace sharedWorkspace] accessibilityDisplayShouldReduceMotion]; NSMutableDictionary *now = [NSMutableDictionary new]; NSMutableArray *need = [NSMutableArray new]; if (!thumbs) thumbs = [NSMutableDictionary new];
+    NSView *v = [[NSView alloc] initWithFrame:R(0, 0, s.width, s.height)]; [v setLayer:reef(s, s.height - 60 - [drives count] * 46.0, n, still)]; [v setWantsLayer:YES]; [face addSubview:v];
+    if (n > 1) [self tile:[NSArray arrayWithArray:files] title:[NSString stringWithFormat:T(@"Tutti (%d)", @"All (%d)"), n] at:i++ of:all size:s spots:now still:still];
+    for (int k = 0; k < n; k++) {
+        NSString *p = [files objectAtIndex:k]; if (![thumbs objectForKey:p] && kindOf(p) == IMAGE) { [thumbs setObject:@0 forKey:p]; [need addObject:p]; }
+        [self tile:@[ p ] title:[p lastPathComponent] at:i++ of:all size:s spots:now still:still];
+    }
+    spots = now; born = nil; if ([need count]) [self performSelectorInBackground:@selector(develop:) withObject:need];
+}
+- (void)develop:(NSArray*)l { for (NSUInteger i = 0; i < [l count]; i++) @autoreleasepool { NSString *p = [l objectAtIndex:i]; id g = (__bridge_transfer id)upright(p, 180, 0, 0); if (g) [self performSelectorOnMainThread:@selector(developed:) withObject:@[ p, g ] waitUntilDone:NO]; } }
+- (void)developed:(NSArray*)a {
+    NSString *p = [a objectAtIndex:0]; if (![files containsObject:p]) return; [thumbs setObject:[a objectAtIndex:1] forKey:p]; if (mode != HOME) return;
+    NSArray *l = [face subviews]; for (NSUInteger i = 0; i < [l count]; i++) { Tile *v = [l objectAtIndex:i]; if ([(NSObject*)v isKindOfClass:[Tile class]] && [v->paths count] == 1 && [[v->paths firstObject] isEqualToString:p]) [v fill:[a objectAtIndex:1]]; }
 }
 - (void)saveFiles { [[NSUserDefaults standardUserDefaults] setObject:[NSArray arrayWithArray:files] forKey:@"files"]; }
 - (void)pruneFiles {
     NSMutableArray *gone = [NSMutableArray new];
     for (NSUInteger i = 0; i < [files count]; i++) if (![FM fileExistsAtPath:[files objectAtIndex:i]]) [gone addObject:[files objectAtIndex:i]];
+    for (NSUInteger i = 0; i < [gone count]; i++) [thumbs removeObjectForKey:[gone objectAtIndex:i]];
     if ([gone count]) { [files removeObjectsInArray:gone]; [self saveFiles]; }
 }
 - (void)showShelf { [self show:HOME]; [self performSelector:@selector(leaveCheck) withObject:nil afterDelay:2]; }
 - (void)dropFiles:(NSArray*)l { NSMutableArray *u = [NSMutableArray new]; for (NSUInteger i = 0; i < [l count]; i++) [u addObject:[NSURL fileURLWithPath:[l objectAtIndex:i]]]; [self dropURLs:u]; }
 - (void)dropURLs:(NSArray*)u {
-    int room = [self cols] * 3 - 1; BOOL full = NO;
-    for (NSUInteger i = 0; i < [u count]; i++) { NSString *p = [[u objectAtIndex:i] path]; if (!p || [files containsObject:p]) continue; if ((int)[files count] >= room) { full = YES; break; } [files addObject:p]; }
-    [self saveFiles]; if (full) [self note:T(@"Appoggio pieno", @"Shelf is full") value:[NSString stringWithFormat:@"%d", room] color:orange() seconds:3]; else [self showShelf];
+    int room = [self cols] * 3 - 1; BOOL full = NO; NSMutableArray *add = [NSMutableArray new];
+    for (NSUInteger i = 0; i < [u count]; i++) { NSString *p = [[u objectAtIndex:i] path]; if (!p || [files containsObject:p]) continue; if ((int)[files count] >= room) { full = YES; break; } [files addObject:p]; [add addObject:p]; }
+    born = add; [self saveFiles]; if (full) [self note:T(@"Appoggio pieno", @"Shelf is full") value:[NSString stringWithFormat:@"%d", room] color:orange() seconds:3]; else [self showShelf];
 }
-- (void)removeFiles:(NSArray*)p { [files removeObjectsInArray:p]; [self saveFiles]; if (mode == HOME) [self showShelf]; }
+- (void)removeFiles:(NSArray*)p { for (NSUInteger i = 0; i < [p count]; i++) [thumbs removeObjectForKey:[p objectAtIndex:i]]; [files removeObjectsInArray:p]; [self saveFiles]; if (mode == HOME) [self showShelf]; }
 - (void)hot:(BOOL)h { if (!h && zone >= 0) { zone = -1; [face setNeedsDisplay:YES]; } }
 - (BOOL)accepts:(id)s {
     if ((mode != DROP && mode != HOME) || [s draggingSource]) return NO;
@@ -1191,7 +1229,7 @@ static NSString *changesIn(NSString *t) {
     if (mode == SEA) [self seaLeft];
     [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(hide) object:nil];
     if (mode == HUNG && hungApp) [hungSince setObject:[NSNumber numberWithDouble:[NSDate timeIntervalSinceReferenceDate] + 50] forKey:[NSNumber numberWithInt:[hungApp processIdentifier]]];
-    [self optionsKey:NO]; mode = HIDDEN; qrText = qrNet = nil; qrPic = nil; picking = timing = NO; crop = nil;
+    [self optionsKey:NO]; mode = HIDDEN; qrText = qrNet = nil; qrPic = nil; picking = timing = NO; crop = nil; spots = nil;
     CAAnimation *f = [CABasicAnimation animationWithKeyPath:@"opacity"]; [f setFromValue:@1]; [f setToValue:@0]; [f setDuration:.09]; [f setFillMode:@"forwards"]; [f setRemovedOnCompletion:NO]; [[face layer] addAnimation:f forKey:@"opacity"];
     [self shapeTo:[self hiddenRect] radius:12 opacity:1 spring:NO]; [self performSelector:@selector(gone) withObject:nil afterDelay:.21];
 }
@@ -1241,7 +1279,7 @@ static NSString *changesIn(NSString *t) {
 }
 - (void)rehearsed { if (mode == HOME) { mode = HIDDEN; [face setHidden:YES]; [panel orderOut:nil]; } [panel setAlphaValue:1]; }
 - (void)warmArt { @autoreleasepool {
-    NSArray *l = @[ @"deep", @"mid", @"near", @"glow", @"bottle" ]; NSMutableDictionary *d = [NSMutableDictionary new];
+    NSArray *l = @[ @"deep", @"mid", @"near", @"glow", @"bottle", @"bubble" ]; NSMutableDictionary *d = [NSMutableDictionary new];
     for (NSUInteger i = 0; i < [l count]; i++) { id o = artFile([l objectAtIndex:i]); if (o) [d setObject:o forKey:[@"art " stringByAppendingString:[l objectAtIndex:i]]]; }
     [self performSelectorOnMainThread:@selector(warmed:) withObject:d waitUntilDone:NO];
 } }
@@ -1387,7 +1425,21 @@ static NSString *changesIn(NSString *t) {
     i = [m addItemWithTitle:T(@"Esci", @"Quit") action:@selector(mQuit:) keyEquivalent:@"q"]; [i setTarget:self];
     [item setMenu:m];
 }
+- (NSString*)spare { return [NSHomeDirectory() stringByAppendingPathComponent:@"Library/Application Support/Lost Island/preferenze.plist"]; }
+- (void)recall {
+    NSUserDefaults *d = [NSUserDefaults standardUserDefaults]; NSString *own = @"io.github.superlongevity.lostisland"; NSDictionary *old = [d objectForKey:@"seen"] ? nil : [NSDictionary dictionaryWithContentsOfFile:[self spare]];
+    if ([old objectForKey:@"seen"]) { NSMutableDictionary *all = [NSMutableDictionary new]; NSDictionary *now = [d persistentDomainForName:own]; NSArray *k = [old allKeys]; for (NSUInteger i = 0; i < [k count]; i++) [all setObject:[old objectForKey:[k objectAtIndex:i]] forKey:[k objectAtIndex:i]]; k = [now allKeys]; for (NSUInteger i = 0; i < [k count]; i++) [all setObject:[now objectForKey:[k objectAtIndex:i]] forKey:[k objectAtIndex:i]]; [d setPersistentDomain:all forName:own]; }
+    [[NSClassFromString(@"NSNotificationCenter") defaultCenter] addObserver:self selector:@selector(changed:) name:@"NSUserDefaultsDidChangeNotification" object:nil]; [self soon];
+}
+- (void)changed:(id)n { [self performSelectorOnMainThread:@selector(soon) withObject:nil waitUntilDone:NO]; }
+- (void)soon { [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(keep) object:nil]; [self performSelector:@selector(keep) withObject:nil afterDelay:.5]; }
+- (void)keep {
+    NSMutableDictionary *m = [[[NSUserDefaults standardUserDefaults] persistentDomainForName:@"io.github.superlongevity.lostisland"] mutableCopy]; if (![m objectForKey:@"seen"]) return;
+    NSArray *l = @[ @"guard", @"guiding", @"asked", @"folders" ]; for (NSUInteger i = 0; i < [l count]; i++) [m removeObjectForKey:[l objectAtIndex:i]];
+    [FM createDirectoryAtPath:[[self spare] stringByDeletingLastPathComponent] withIntermediateDirectories:YES attributes:@{ @"NSFilePosixPermissions": @448 } error:0]; [m writeToFile:[self spare] atomically:YES];
+}
 - (void)applicationDidFinishLaunching:(id)n {
+    [self recall];
     activity = [[NSProcessInfo processInfo] beginActivityWithOptions:0x00EFFFFFull reason:@"Lost Island"]; if ([FM fileExistsAtPath:[self agentPath]]) [self writeAgent];
     Bar *bar = [[Bar alloc] initWithContentRect:R(0, 0, PANEL_W, PANEL_H) styleMask:128 backing:2 defer:NO]; bar->owner = self; panel = bar;
     [panel setOpaque:NO]; [panel setBackgroundColor:[NSColor clearColor]]; [panel setHasShadow:NO]; [panel setLevel:27]; [panel setHidesOnDeactivate:NO]; [panel setReleasedWhenClosed:NO]; [panel setBecomesKeyOnlyIfNeeded:YES]; [panel setCollectionBehavior:1 | 16 | 64 | 256];

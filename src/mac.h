@@ -221,3 +221,6 @@ extern unsigned char *CC_SHA256(const void *d, unsigned n, unsigned char *o);
 @interface NSObject (IslandKind) - (BOOL)isKindOfClass:(Class)c; @end
 @interface NSObject (IslandLoad) + (id)ephemeralSessionConfiguration; + (id)sessionWithConfiguration:(id)c; - (id)dataTaskWithURL:(NSURL*)u completionHandler:(void(^)(NSData*, NSURLResponse*, NSError*))h; - (void)resume; - (void)cancel; - (long long)countOfBytesReceived; - (long long)countOfBytesExpectedToReceive; - (void)finishTasksAndInvalidate; @end
 extern void *dispatch_semaphore_create(long v); extern long dispatch_semaphore_signal(void *s); extern long dispatch_semaphore_wait(void *s, unsigned long long t); extern unsigned long long dispatch_time(unsigned long long w, long long d);
+@interface CALayer (IslandReef) - (CALayer*)superlayer; - (void)setContentsGravity:(NSString*)g; @end
+@interface NSImage (IslandReef) - (id)layerContentsForContentsScale:(CGFloat)s; @end
+@interface NSDictionary (IslandKeep) - (NSArray*)allKeys; @end

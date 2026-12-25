@@ -85,7 +85,7 @@ During installation, the app tries to sign itself with a key created on your Mac
 
 ### File shelf
 
-- Drag files to the top and drop them on **Keep**.
+- Drag files to the top and drop them on **Keep**. They float in bubbles under the sea, and photos show a preview.
 - Pick them up whenever you want, one at a time or all together.
 - Files aren't duplicated: they stay where they are until you move them.
 - Up to 20 files, or 14 on Macs without a battery.

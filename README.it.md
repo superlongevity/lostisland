@@ -85,7 +85,7 @@ L'app non è autenticata da Apple. Durante l'installazione prova a firmarsi con 
 
 ### Appoggio file
 
-- Trascina i file verso l'alto e lasciali su **Appoggia**.
+- Trascina i file verso l'alto e lasciali su **Appoggia**. Restano sospesi in bolle sotto il mare, e delle foto vedi l'anteprima.
 - Riprendili quando vuoi, uno alla volta o tutti insieme.
 - I file non vengono duplicati: restano dove sono finché non li sposti.
 - Fino a 20 file, 14 sui Mac senza batteria.
