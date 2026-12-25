@@ -1,0 +1,24 @@
+COME INSTALLARE LOST ISLAND
+
+1. Tieni premuto Ctrl, clicca su Lost Island e scegli Apri.
+2. Conferma con Apri.
+3. Premi Installa. L'app si copia nelle Applicazioni e si apre da sola.
+
+Serve solo la prima volta: l'app non è autenticata da Apple, quindi con il
+doppio clic macOS la blocca.
+
+Se non basta, apri Impostazioni di Sistema > Privacy e sicurezza e scegli
+Apri comunque.
+
+
+HOW TO INSTALL LOST ISLAND
+
+1. Hold Control, click Lost Island and choose Open.
+2. Confirm with Open.
+3. Click Install. The app copies itself to Applications and opens.
+
+You only need to do this once: the app isn't notarized by Apple, so macOS
+blocks it when you double-click.
+
+If that isn't enough, open System Settings > Privacy & Security and choose
+Open Anyway.
