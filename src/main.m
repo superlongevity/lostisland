@@ -3,7 +3,7 @@
 #include "news.h"
 #define BUSY(m) ((m) == DONE || (m) == CALC || (m) == PICK || (m) == CROP || (m) == SEA || (m) == QR || (m) == HUNG)
 
-#define VERSION @"0.27.1"
+#define VERSION @"0.27.2"
 #define APP [NSApplication sharedApplication]
 #define FM [NSFileManager defaultManager]
 #define T(a, b) (gIt ? (a) : (b))
@@ -914,6 +914,17 @@ static int firstRun(void) {
     NSDictionary *d = [NSDictionary dictionaryWithContentsOfFile:[app stringByAppendingPathComponent:@"Contents/Info.plist"]];
     return [[d objectForKey:@"CFBundleIdentifier"] isEqualToString:@"io.github.superlongevity.lostisland"] && [[d objectForKey:@"CFBundleShortVersionString"] isEqualToString:v];
 }
+static NSString *changesIn(NSString *t) {
+    NSArray *l = [[t stringByReplacingOccurrencesOfString:@"\r" withString:@""] componentsSeparatedByString:@"\n"]; NSMutableString *o = [NSMutableString new]; BOOL in = NO; int n = 0;
+    for (NSUInteger i = 0; i < [l count] && n < 8; i++) {
+        NSString *s = [[l objectAtIndex:i] stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
+        if ([s hasPrefix:@"#"]) { NSString *h = [s lowercaseString]; in = [h hasSuffix:gIt ? @"novità" : @"new"]; continue; }
+        if (!in || !([s hasPrefix:@"- "] || [s hasPrefix:@"* "])) continue;
+        s = [[s substringFromIndex:2] stringByReplacingOccurrencesOfString:@"**" withString:@""]; s = [s stringByReplacingOccurrencesOfString:@"`" withString:@""]; if ([s length] > 160) s = [[s substringToIndex:[s rangeOfComposedCharacterSequenceAtIndex:159].location] stringByAppendingString:@"…"];
+        [o appendFormat:@"%@• %@", n ? @"\n" : @"", s]; n++;
+    }
+    return o;
+}
 - (void)mUpdate:(id)s { if (!checking) { checking = YES; [self performSelectorInBackground:@selector(fetch:) withObject:@NO]; } }
 - (void)checkDaily {
     NSUserDefaults *d = [NSUserDefaults standardUserDefaults]; double now = [NSDate timeIntervalSinceReferenceDate]; if (checking || [d boolForKey:@"updateOff"] || now - [[d objectForKey:@"checked"] doubleValue] < 86400) return;
@@ -924,7 +935,7 @@ static int firstRun(void) {
     NSDictionary *j = d ? [NSJSONSerialization JSONObjectWithData:d options:0 error:0] : nil; if (![(NSObject*)j isKindOfClass:[NSDictionary class]]) j = nil;
     NSString *v = [j objectForKey:@"tag_name"], *notes = [j objectForKey:@"body"]; NSArray *l = [j objectForKey:@"assets"]; if (![(NSObject*)v isKindOfClass:[NSString class]]) v = nil; if ([v hasPrefix:@"v"]) v = [v substringFromIndex:1];
     if (v && [v length] && [v length] < 13 && [v rangeOfCharacterFromSet:[[NSCharacterSet characterSetWithCharactersInString:@"0123456789."] invertedSet]].location == NSNotFound && [(NSObject*)l isKindOfClass:[NSArray class]]) {
-        [o setObject:v forKey:@"version"]; if ([(NSObject*)notes isKindOfClass:[NSString class]]) [o setObject:[notes length] > 500 ? [[notes substringToIndex:[notes rangeOfComposedCharacterSequenceAtIndex:500].location] stringByAppendingString:@"…"] : notes forKey:@"notes"];
+        [o setObject:v forKey:@"version"]; if ([(NSObject*)notes isKindOfClass:[NSString class]]) [o setObject:changesIn(notes) forKey:@"notes"];
         for (NSUInteger i = 0; i < [l count]; i++) {
             NSDictionary *a = [l objectAtIndex:i]; if (![(NSObject*)a isKindOfClass:[NSDictionary class]]) continue; NSString *n = [a objectForKey:@"name"], *u = [a objectForKey:@"browser_download_url"], *h = [a objectForKey:@"digest"];
             if (![(NSObject*)n isKindOfClass:[NSString class]] || ![(NSObject*)u isKindOfClass:[NSString class]] || ![n isEqualToString:@"Lost-Island.dmg"] || ![u hasPrefix:@"https://github.com/superlongevity/lostisland/releases/download/"]) continue;
@@ -938,7 +949,7 @@ static int firstRun(void) {
     if (hush) { if (newer) [self say:[NSString stringWithFormat:T(@"Lost Island %@ è pronta", @"Lost Island %@ is ready"), v] text:T(@"dal menu: Verifica aggiornamenti", @"in the menu: Check for Updates") icon:@"arrow.down.circle" seconds:7]; return; }
     if (![o objectForKey:@"online"]) { [self ask:T(@"Non riesco a contattare GitHub", @"Can’t reach GitHub") info:T(@"Controlla la connessione a Internet, oppure la nuova versione non è ancora stata pubblicata.", @"Check your internet connection, or the new version isn’t published yet.") button:nil]; return; }
     if (!newer) { [self ask:v ? T(@"Lost Island è aggiornata", @"Lost Island is up to date") : T(@"Nessuna versione pubblicata", @"No published version") info:[NSString stringWithFormat:T(@"Stai usando la versione %@.", @"You’re using version %@."), VERSION] button:nil]; return; }
-    NSString *notes = [o objectForKey:@"notes"]; if (![self ask:[NSString stringWithFormat:T(@"È disponibile Lost Island %@", @"Lost Island %@ is available"), v] info:[NSString stringWithFormat:T(@"Ora usi la %@. L’app si chiude e si riapre da sola.\n\n%@", @"You’re using %@. The app closes and reopens by itself.\n\n%@"), VERSION, notes ? notes : @""] button:T(@"Aggiorna", @"Update")]) return;
+    NSString *notes = [o objectForKey:@"notes"]; if (![self ask:[NSString stringWithFormat:T(@"È disponibile Lost Island %@", @"Lost Island %@ is available"), v] info:[NSString stringWithFormat:T(@"Ora usi la %@. L’app si chiude e si riapre da sola.%@%@", @"You’re using %@. The app closes and reopens by itself.%@%@"), VERSION, [notes length] ? @"\n\n" : @"", notes ? notes : @""] button:T(@"Aggiorna", @"Update")]) return;
     [self hide]; [self say:T(@"Scarico l’aggiornamento", @"Downloading the update") text:v icon:@"arrow.down.circle" seconds:60]; checking = YES; [self performSelectorInBackground:@selector(download:) withObject:o];
 }
 - (void)download:(NSDictionary*)o { @autoreleasepool {

@@ -1,6 +1,5 @@
 typedef struct { int kind; NSString *it, *en; } News;
 static const News updates[] = {
-    { 0, @"Istruzioni di installazione dentro il DMG", @"Installation steps inside the DMG" },
-    { 0, @"Licenza MIT: il codice è aperto a tutti", @"MIT license: the code is open to everyone" },
+    { 1, @"Verifica aggiornamenti mostra solo le novità, pulite", @"Check for Updates shows just the changes, cleanly" },
 };
 #define NEWS_N ((int)(sizeof updates / sizeof *updates))
