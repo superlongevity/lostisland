@@ -3,7 +3,7 @@
 #include "news.h"
 #define BUSY(m) ((m) == DONE || (m) == CALC || (m) == PICK || (m) == CROP || (m) == SEA || (m) == QR || (m) == HUNG)
 
-#define VERSION @"0.27.2"
+#define VERSION @"0.27.3"
 #define APP [NSApplication sharedApplication]
 #define FM [NSFileManager defaultManager]
 #define T(a, b) (gIt ? (a) : (b))
@@ -29,7 +29,7 @@ extern void CGEventTapEnable(void *tap, _Bool on);
 extern void *CFMachPortCreateRunLoopSource(void *a, void *port, long order);
 extern void NSRectFillUsingOperation(NSRect r, NSUInteger op);
 
-typedef enum { HIDDEN, NOTE, HOME, DONE, DROP, CALC, CLIP, PICK, WORK, CROP, SEA, DISK, QR, HUNG } Mode;
+typedef enum { HIDDEN, NOTE, HOME, DONE, DROP, CALC, CLIP, PICK, WORK, CROP, SEA, DISK, QR, HUNG, LOAD } Mode;
 typedef struct { BOOL present, plugged, charging, full, service; int level, minutes; } Battery;
 
 static BOOL gIt;
@@ -175,7 +175,7 @@ static void glyphIn(char g, CGFloat x, CGFloat y, CGFloat k, NSColor *c) {
     NSPanel *panel; NSView *root; Face *face; CALayer *shape; NSStatusItem *item; NSTimer *ticker; NSButton *loginItem;
     NSRect area; int warned; double openedAt, quiet; BOOL wasInside; NSButton *edgeItem; NSMutableArray *files; NSInteger dragCount;
     BOOL picking, typed, calcCopied, cutWait; int custom, calcDone, beat; char calc[80]; Chip *copyChip; NSTimer *watcher; NSInteger clipCount; double cutAt, cmdAt; NSString *clipTitle, *clipText; NSImage *clipIcon; NSButton *clipItem, *keyItem, *peekItem; Sheet *sheet;
-    int zone, dropped, jobKind; Kind dropKind; NSArray *dropPaths, *jobIn; NSString *jobFormat, *workTitle; NSTimer *workTimer; double workPart, jobStart; volatile double jobPart; volatile BOOL jobStop; BOOL jobBusy, workAway, edgeWait, shooting, cropFlip, timing, guiding, probing, fromTop; NSRect nearScreen; double nearUntil; int warmAt; int pageKind, tab, speed; id hungApp; NSImage *hungIcon; NSMutableDictionary *hungSince; double hungPoll, hungShown; NSTimer *hungTimer; NSButton *hungItem, *updItem; BOOL checking; void *hot, *hotOptions; NSTimer *activeTimer; NSPoint lastMouse; BOOL recording; NSString *hotHint; NSButton *hotButton; NSPopUpButton *speedMenu, *shotMenu; NSSlider *hourBar; Arrange *arrange; int rights, guideStep; NSTimer *guideTimer; NSView *rightsView; int seaStep, seaLuck; BOOL ejecting; NSString *draft, *seaText; NSTextField *field; NSTimer *tideTimer; NSString *qrText, *qrNet; NSImage *qrPic; BOOL qrWifi; NSArray *sharing; NSString *shareTmp; NSTimer *shareTimer; double shareAt; NSArray *drives; NSDictionary *drive; id activity; Crop *crop; int cropPick, dropCount;
+    int zone, dropped, jobKind; Kind dropKind; NSArray *dropPaths, *jobIn; NSString *jobFormat, *workTitle; NSTimer *workTimer; double workPart, jobStart; volatile double jobPart; volatile BOOL jobStop; BOOL jobBusy, workAway, edgeWait, shooting, cropFlip, timing, guiding, probing, fromTop; NSRect nearScreen; double nearUntil; int warmAt; int pageKind, tab, speed; id hungApp; NSImage *hungIcon; NSMutableDictionary *hungSince; double hungPoll, hungShown; NSTimer *hungTimer; NSButton *hungItem, *updItem; BOOL checking, loading; volatile double loadPart; double loadSeen; NSString *loadName; NSTimer *loadTimer; void *hot, *hotOptions; NSTimer *activeTimer; NSPoint lastMouse; BOOL recording; NSString *hotHint; NSButton *hotButton; NSPopUpButton *speedMenu, *shotMenu; NSSlider *hourBar; Arrange *arrange; int rights, guideStep; NSTimer *guideTimer; NSView *rightsView; int seaStep, seaLuck; BOOL ejecting; NSString *draft, *seaText; NSTextField *field; NSTimer *tideTimer; NSString *qrText, *qrNet; NSImage *qrPic; BOOL qrWifi; NSArray *sharing; NSString *shareTmp; NSTimer *shareTimer; double shareAt; NSArray *drives; NSDictionary *drive; id activity; Crop *crop; int cropPick, dropCount;
     void *stream; NSArray *trackSrc; NSMutableDictionary *trackRoots, *trackSizes; NSMutableArray *trackLive; double trackTotal, trackDone, trackStart, trackMoved; BOOL trackShown;
 }
 - (void)drop:(NSArray*)u;
@@ -345,9 +345,9 @@ static void fitted(NSString *t, CGFloat big, CGFloat small, CGFloat weight, NSCo
         if ([o->clipText length]) text(o->clipText, font(13, 0), soft(), s.width - 18, s.height / 2, 2);
     } else if (o->mode == CALC) {
         NSString *e = expression(o->calc); BOOL op = NO; for (char *c = o->calc; *c; c++) if (c > o->calc && (*c == '+' || *c == '-' || *c == '*' || *c == '/' || *c == '%')) op = YES;
-        fitted(o->calcDone ? formatted(calcAns, YES) : [e length] ? e : @"0", 30, 16, .23, w, s.width - 22, s.height - 58, s.width - 44);
+        fitted(o->calcDone ? formatted(calcAns, YES) : [e length] ? e : @"0", 30, 16, .23, w, s.width - 22, s.height - 74, s.width - 44);
         NSString *t = o->calcDone ? e : op ? [@"= " stringByAppendingString:formatted(calcEval(o->calc), YES)] : @"";
-        if (!o->calcDone || op) fitted(t, 13, 11, 0, soft(), s.width - 22, s.height - 27, 120);
+        if (!o->calcDone || op) fitted(t, 13, 11, 0, soft(), s.width - 58, s.height - 30, 118);
     } else if (o->mode == DROP) {
         int l[6], n = [o zones:l]; CGFloat z = (s.width - 20) / n;
         for (int i = 0; i < n; i++) {
@@ -388,6 +388,12 @@ static void fitted(NSString *t, CGFloat big, CGFloat small, CGFloat weight, NSCo
         [RGB(255, 255, 255, .2) setFill]; [[NSBezierPath bezierPathWithRoundedRect:R(212, m - 3, 110, 6) xRadius:3 yRadius:3] fill];
         [green() setFill]; [[NSBezierPath bezierPathWithRoundedRect:R(212, m - 3, 6 + 104 * v, 6) xRadius:3 yRadius:3] fill];
         text([NSString stringWithFormat:@"%d%%", (int)(v * 100)], digits(13, .3), w, 368, m, 2);
+    } else if (o->mode == LOAD) {
+        CGFloat m = s.height / 2; BOOL full = o->loadSeen > .995; double v = full ? 1 : o->loadSeen;
+        text([NSString stringWithFormat:full ? T(@"Installo la %@", @"Installing %@") : T(@"Scarico la %@", @"Downloading %@"), o->loadName], font(13, .3), w, 20, m, 0);
+        [RGB(255, 255, 255, .2) setFill]; [[NSBezierPath bezierPathWithRoundedRect:R(178, m - 3, 130, 6) xRadius:3 yRadius:3] fill];
+        [green() setFill]; [[NSBezierPath bezierPathWithRoundedRect:R(178, m - 3, 6 + 124 * v, 6) xRadius:3 yRadius:3] fill];
+        text([NSString stringWithFormat:@"%d%%", (int)(v * 100)], digits(13, .3), w, s.width - 20, m, 2);
     } else if (o->mode == HOME) {
         CGFloat x = s.width - 22 - [o rowWidth], m = s.height - 32;
         CGFloat low = [o->drives count] * 46.0;
@@ -937,9 +943,9 @@ static NSString *changesIn(NSString *t) {
     if (v && [v length] && [v length] < 13 && [v rangeOfCharacterFromSet:[[NSCharacterSet characterSetWithCharactersInString:@"0123456789."] invertedSet]].location == NSNotFound && [(NSObject*)l isKindOfClass:[NSArray class]]) {
         [o setObject:v forKey:@"version"]; if ([(NSObject*)notes isKindOfClass:[NSString class]]) [o setObject:changesIn(notes) forKey:@"notes"];
         for (NSUInteger i = 0; i < [l count]; i++) {
-            NSDictionary *a = [l objectAtIndex:i]; if (![(NSObject*)a isKindOfClass:[NSDictionary class]]) continue; NSString *n = [a objectForKey:@"name"], *u = [a objectForKey:@"browser_download_url"], *h = [a objectForKey:@"digest"];
+            NSDictionary *a = [l objectAtIndex:i]; if (![(NSObject*)a isKindOfClass:[NSDictionary class]]) continue; NSString *n = [a objectForKey:@"name"], *u = [a objectForKey:@"browser_download_url"], *h = [a objectForKey:@"digest"]; id z = [a objectForKey:@"size"];
             if (![(NSObject*)n isKindOfClass:[NSString class]] || ![(NSObject*)u isKindOfClass:[NSString class]] || ![n isEqualToString:@"Lost-Island.dmg"] || ![u hasPrefix:@"https://github.com/superlongevity/lostisland/releases/download/"]) continue;
-            [o setObject:u forKey:@"url"]; if ([(NSObject*)h isKindOfClass:[NSString class]] && [h hasPrefix:@"sha256:"]) [o setObject:[h substringFromIndex:7] forKey:@"sum"];
+            [o setObject:u forKey:@"url"]; if ([(NSObject*)z isKindOfClass:[NSNumber class]]) [o setObject:z forKey:@"size"]; if ([(NSObject*)h isKindOfClass:[NSString class]] && [h hasPrefix:@"sha256:"]) [o setObject:[h substringFromIndex:7] forKey:@"sum"];
         }
     }
     [self performSelectorOnMainThread:@selector(fetched:) withObject:o waitUntilDone:NO];
@@ -950,13 +956,32 @@ static NSString *changesIn(NSString *t) {
     if (![o objectForKey:@"online"]) { [self ask:T(@"Non riesco a contattare GitHub", @"Can’t reach GitHub") info:T(@"Controlla la connessione a Internet, oppure la nuova versione non è ancora stata pubblicata.", @"Check your internet connection, or the new version isn’t published yet.") button:nil]; return; }
     if (!newer) { [self ask:v ? T(@"Lost Island è aggiornata", @"Lost Island is up to date") : T(@"Nessuna versione pubblicata", @"No published version") info:[NSString stringWithFormat:T(@"Stai usando la versione %@.", @"You’re using version %@."), VERSION] button:nil]; return; }
     NSString *notes = [o objectForKey:@"notes"]; if (![self ask:[NSString stringWithFormat:T(@"È disponibile Lost Island %@", @"Lost Island %@ is available"), v] info:[NSString stringWithFormat:T(@"Ora usi la %@. L’app si chiude e si riapre da sola.%@%@", @"You’re using %@. The app closes and reopens by itself.%@%@"), VERSION, [notes length] ? @"\n\n" : @"", notes ? notes : @""] button:T(@"Aggiorna", @"Update")]) return;
-    [self hide]; [self say:T(@"Scarico l’aggiornamento", @"Downloading the update") text:v icon:@"arrow.down.circle" seconds:60]; checking = YES; [self performSelectorInBackground:@selector(download:) withObject:o];
+    [self hide]; loadName = v; loadPart = loadSeen = 0; loading = checking = YES; [self show:LOAD];
+    [loadTimer invalidate]; loadTimer = [NSTimer timerWithTimeInterval:.05 target:self selector:@selector(loadTick) userInfo:nil repeats:YES]; [[NSRunLoop mainRunLoop] addTimer:loadTimer forMode:kCFRunLoopCommonModes];
+    [self performSelectorInBackground:@selector(download:) withObject:o];
+}
+- (void)loadTick {
+    if (!loading) return;
+    double d = loadPart - loadSeen; if (d > 0) { loadSeen = d < .004 ? loadPart : loadSeen + d * .22; if (mode == LOAD) [face setNeedsDisplay:YES]; }
+    if (mode == HIDDEN) [self show:LOAD];
+}
+- (void)loadEnd { loading = NO; [loadTimer invalidate]; loadTimer = nil; if (mode == LOAD) [self hide]; }
+- (NSData*)load:(NSString*)u size:(double)size {
+    __block NSData *got = nil; void *done = dispatch_semaphore_create(0);
+    id c = NSClassFromString(@"NSURLSession"), n = [c sessionWithConfiguration:[NSClassFromString(@"NSURLSessionConfiguration") ephemeralSessionConfiguration]];
+    id t = [n dataTaskWithURL:[NSURL URLWithString:u] completionHandler:^(NSData *d, NSURLResponse *r, NSError *e) { if (!e) got = d; dispatch_semaphore_signal(done); }]; [t resume];
+    while (dispatch_semaphore_wait(done, dispatch_time(0, 50000000))) {
+        double in = [t countOfBytesReceived], all = size > 0 ? size : [t countOfBytesExpectedToReceive]; if (in > 6e7) [t cancel];
+        if (all > 0) loadPart = in < all * .99 ? in / all : .99;
+    }
+    [n finishTasksAndInvalidate]; return got;
 }
 - (void)download:(NSDictionary*)o { @autoreleasepool {
-    NSData *d = [NSData dataWithContentsOfURL:[NSURL URLWithString:[o objectForKey:@"url"]] options:2 error:0]; NSString *sum = [o objectForKey:@"sum"], *path = nil;
+    NSData *d = [self load:[o objectForKey:@"url"] size:[[o objectForKey:@"size"] doubleValue]]; if (!d) d = [NSData dataWithContentsOfURL:[NSURL URLWithString:[o objectForKey:@"url"]] options:2 error:0]; NSString *sum = [o objectForKey:@"sum"], *path = nil;
     if ([d length] > 100000 && [d length] < 60000000) {
         unsigned char h[32]; CC_SHA256([d bytes], (unsigned)[d length], h); NSMutableString *t = [NSMutableString new]; for (int i = 0; i < 32; i++) [t appendFormat:@"%02x", h[i]];
         if (!sum || [sum isEqualToString:t]) {
+            loadPart = 1;
             unsigned char n[12]; arc4random_buf(n, 12); NSMutableString *k = [NSMutableString new]; for (int i = 0; i < 12; i++) [k appendFormat:@"%02x", n[i]]; NSString *dir = [NSTemporaryDirectory() stringByAppendingPathComponent:k];
             NSString *dmg = [dir stringByAppendingPathComponent:@"Lost-Island.dmg"], *vol = [dir stringByAppendingPathComponent:@"disco"], *app = [vol stringByAppendingPathComponent:@"Lost Island.app"];
             if ([FM createDirectoryAtPath:dir withIntermediateDirectories:NO attributes:@{ @"NSFilePosixPermissions": @448 } error:0] && [FM createDirectoryAtPath:vol withIntermediateDirectories:NO attributes:nil error:0] && [d writeToFile:dmg atomically:YES] && [self tool:@"/usr/bin/hdiutil" with:@[ @"attach", @"-nobrowse", @"-readonly", @"-mountpoint", vol, dmg ]] == 0) {
@@ -967,11 +992,11 @@ static NSString *changesIn(NSString *t) {
     [self performSelectorOnMainThread:@selector(downloaded:) withObject:path ? @[ path ] : @[] waitUntilDone:NO];
 } }
 - (void)downloaded:(NSArray*)a {
-    checking = NO; if (![a count]) { [self hide]; [self updateFailed]; return; }
+    checking = NO; if (![a count]) { [self updateFailed]; return; }
     NSString *dir = [a objectAtIndex:0], *vol = [dir stringByAppendingPathComponent:@"disco"]; install([vol stringByAppendingPathComponent:@"Lost Island.app"], vol, dir);
     [self performSelector:@selector(updateFailed) withObject:nil afterDelay:120];
 }
-- (void)updateFailed { [self ask:T(@"Aggiornamento non riuscito", @"Update failed") info:T(@"Lost Island non è stata modificata. Riprova tra poco.", @"Lost Island wasn’t changed. Try again in a moment.") button:nil]; }
+- (void)updateFailed { [self loadEnd]; [self ask:T(@"Aggiornamento non riuscito", @"Update failed") info:T(@"Lost Island non è stata modificata. Riprova tra poco.", @"Lost Island wasn’t changed. Try again in a moment.") button:nil]; }
 - (void)mNews:(id)s { [self page:1]; }
 - (void)launch {
     NSUserDefaults *d = [NSUserDefaults standardUserDefaults]; if ([d boolForKey:@"guiding"]) { [d setObject:VERSION forKey:@"seen"]; [self rightsPage]; [self resume]; return; }
@@ -1065,16 +1090,16 @@ static NSString *changesIn(NSString *t) {
         for (int i = 0; k[i]; i++) {
             char q = k[i]; int wide = q == '0' ? 2 : 1; BOOL op = q == '/' || q == '*' || q == '-' || q == '+';
             NSString *t = q == '<' ? @"⌫" : q == '/' ? @"÷" : q == '*' ? @"×" : q == '-' ? @"−" : q == '.' ? (gIt ? @"," : @".") : [NSString stringWithFormat:@"%c", q];
-            Chip *v = [[Chip alloc] initWithFrame:R(21 + c * 60, s.height - 136 - l * 60, wide * 60 - 8, 52)]; v->title = t; v->big = 19; v->icon = op || q == '<' || q == '=' ? q : 0; v->tint = op; v->strong = q == '='; v->act = ^{ [me press:q]; }; [v setAccessibilityLabel:t]; [face addSubview:v];
+            Chip *v = [[Chip alloc] initWithFrame:R(21 + c * 60, s.height - 152 - l * 60, wide * 60 - 8, 52)]; v->title = t; v->big = 19; v->icon = op || q == '<' || q == '=' ? q : 0; v->tint = op; v->strong = q == '='; v->act = ^{ [me press:q]; }; [v setAccessibilityLabel:t]; [face addSubview:v];
             c += wide; if (c > 3) { c = 0; l++; }
         }
-        [self round:'x' label:T(@"Chiudi", @"Close") x:18 y:s.height - 28 size:28 act:^{ [me hide]; }];
-        [self chip:T(@"Copia", @"Copy") x:54 y:s.height - 42 w:66 strong:NO act:^{ [me copyResult]; }]; copyChip = [[face subviews] lastObject]; calcCopied = NO;
+        [self round:'x' label:T(@"Chiudi", @"Close") x:s.width - 48 y:s.height - 30 size:28 act:^{ [me goBack]; }];
+        [self chip:T(@"Copia", @"Copy") x:20 y:s.height - 44 w:66 strong:NO act:^{ [me copyResult]; }]; copyChip = [[face subviews] lastObject]; calcCopied = NO;
     } else if (mode == HUNG) {
         [self chip:T(@"Aspetta", @"Wait") x:s.width - 172 y:s.height / 2 - 14 w:72 strong:NO act:^{ [me hide]; }]; [self chip:T(@"Chiudi", @"Close") x:s.width - 94 y:s.height / 2 - 14 w:72 strong:NO act:^{ [me killHung]; }]; ((Chip*)[[face subviews] lastObject])->red = YES;
     } else if (mode == QR) {
         if (qrNet) [self chip:qrWifi ? T(@"Solo testo", @"Text only") : T(@"Accesso al Wi-Fi", @"Join Wi-Fi") x:s.width / 2 - 82 y:16 w:130 strong:NO act:^{ [me flipQR]; }];
-        [self round:'x' label:T(@"Chiudi", @"Close") x:qrNet ? s.width / 2 + 54 : s.width / 2 - 14 y:30 size:28 act:^{ [me hide]; }];
+        [self round:'x' label:T(@"Chiudi", @"Close") x:qrNet ? s.width / 2 + 54 : s.width / 2 - 14 y:30 size:28 act:^{ [me goBack]; }];
     } else if (mode == DISK) {
         [self chip:T(@"Espelli", @"Eject") x:302 y:s.height / 2 - 14 w:76 strong:YES act:^{ [me eject:me->drive]; }]; [self round:'x' label:T(@"Chiudi", @"Close") x:386 y:s.height / 2 size:28 act:^{ [me hide]; }];
     } else if (mode == SEA) {
@@ -1143,7 +1168,7 @@ static NSString *changesIn(NSString *t) {
     [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(hide) object:nil]; [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(gone) object:nil];
     [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(leaveCheck) object:nil];
     BOOL fresh = mode == HIDDEN; mode = m; if (m == HOME) [self pruneFiles]; else picking = timing = NO;
-    NSSize s = m == HOME ? [self homeSize] : m == DROP ? S(dropKind == WORDS ? 230 : 20 + 136 * [self zones:(int[6]){ 0 }], 92) : m == PICK ? S(166 + 68 * [formatsFor(dropKind) count], 56) : m == WORK ? S(466, 46) : m == CROP ? S(580, 430) : m == DISK ? S(438, 60) : m == SEA ? (seaStep == 2 ? S(500, seaLuck ? 270 : 312) : S(500, 226)) : m == HUNG ? S(502, 64) : m == QR ? S(262, sharing ? 336 : 316) : m == CALC ? S(274, 397) : m == CLIP ? [self clipSize] : m == DONE ? S(330, 56) : S(300, 46);
+    NSSize s = m == HOME ? [self homeSize] : m == DROP ? S(dropKind == WORDS ? 230 : 20 + 136 * [self zones:(int[6]){ 0 }], 92) : m == PICK ? S(166 + 68 * [formatsFor(dropKind) count], 56) : m == WORK ? S(466, 46) : m == LOAD ? S(374, 46) : m == CROP ? S(580, 430) : m == DISK ? S(438, 60) : m == SEA ? (seaStep == 2 ? S(500, seaLuck ? 270 : 312) : S(500, 226)) : m == HUNG ? S(502, 64) : m == QR ? S(262, sharing ? 336 : 316) : m == CALC ? S(274, 413) : m == CLIP ? [self clipSize] : m == DONE ? S(330, 56) : S(300, 46);
     if (fresh || ![panel isVisible]) {
         NSScreen *sc = [self screenForMouse]; NSRect f = [sc frame], v = [sc visibleFrame];
         CGFloat bar = f.origin.y + f.size.height - v.origin.y - v.size.height; if (bar < 24) bar = 24;
@@ -1244,6 +1269,7 @@ static NSString *changesIn(NSString *t) {
     if (mode == HOME && ![self mouseInside]) [self hide];
 }
 - (void)openByHand { [self openHome]; [self performSelector:@selector(leaveCheck) withObject:nil afterDelay:6]; }
+- (void)goBack { [self openByHand]; qrText = qrNet = nil; qrPic = nil; }
 - (void)toggle { if (mode == HOME || mode == CALC || mode == CROP || mode == SEA || mode == QR || mode == HUNG) [self hide]; else [self openByHand]; }
 - (void)openHome { [self show:HOME]; if ([drives count]) [self performSelectorInBackground:@selector(scan) withObject:nil]; }
 
