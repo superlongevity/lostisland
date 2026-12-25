@@ -61,7 +61,7 @@ During installation, the app tries to sign itself with a key created on your Mac
 
 ### Battery
 
-- Percentage and time remaining, at a glance.
+- Percentage at a glance. Click it to see the time remaining.
 - A bolt on the icon when the charger is connected.
 - A note when you plug in or unplug the charger.
 - A reminder at 20, 10 and 5%.

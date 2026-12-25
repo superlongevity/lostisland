@@ -3,7 +3,7 @@
 #include "news.h"
 #define BUSY(m) ((m) == DONE || (m) == CALC || (m) == PICK || (m) == CROP || (m) == SEA || (m) == QR || (m) == HUNG)
 
-#define VERSION @"0.28.0"
+#define VERSION @"0.29.0"
 #define APP [NSApplication sharedApplication]
 #define FM [NSFileManager defaultManager]
 #define T(a, b) (gIt ? (a) : (b))
@@ -141,7 +141,10 @@ static void glyphIn(char g, CGFloat x, CGFloat y, CGFloat k, NSColor *c) {
 #include "share.h"
 #include "hung.h"
 
-@interface Chip : NSView { @public NSString *title; CGFloat big; char icon; BOOL tint, red; void (^act)(void); BOOL strong, over, down; } @end
+static NSString *charge(Battery b) { return [NSString stringWithFormat:@"%d%%", b.level]; }
+static CGFloat pillWidth(Battery b) { return (int)([charge(b) sizeWithAttributes:@{ @"NSFont": digits(14, .3) }].width + 60.99); }
+static void pill(CGFloat x, CGFloat y, Battery b) { batteryGlyph(x + 12, y, b); text(charge(b), digits(14, .3), [NSColor whiteColor], x + 47, y, 0); }
+@interface Chip : NSView { @public Battery bat; NSString *title; CGFloat big; char icon; BOOL tint, red; void (^act)(void); BOOL strong, over, down; } @end
 @implementation Chip
 - (instancetype)initWithFrame:(NSRect)r {
     if ((self = [super initWithFrame:r])) {
@@ -154,7 +157,7 @@ static void glyphIn(char g, CGFloat x, CGFloat y, CGFloat k, NSColor *c) {
     NSSize s = [self bounds].size; CGFloat a = down ? .30 : over ? .22 : .13;
     [(red ? RGB(255, down ? 40 : over ? 90 : 69, down ? 30 : over ? 80 : 58, 1) : tint ? RGB(91, 227, 160, down ? .45 : over ? .36 : .24) : strong ? RGB(255, 255, 255, down ? .75 : over ? 1 : .92) : RGB(255, 255, 255, a)) setFill];
     [[NSBezierPath bezierPathWithRoundedRect:R(0, 0, s.width, s.height) xRadius:s.height / 2 yRadius:s.height / 2] fill];
-    if (icon) glyphIn(icon, s.width / 2, s.height / 2, big ? big / 13 : 1, strong ? ink() : [NSColor whiteColor]); else text(title, font(big ? big : 12, .3), strong ? ink() : [NSColor whiteColor], s.width / 2, s.height / 2, 1);
+    if (icon == 'p') pill(0, s.height / 2, bat); else if (icon) glyphIn(icon, s.width / 2, s.height / 2, big ? big / 13 : 1, strong ? ink() : [NSColor whiteColor]); else text(title, font(big ? big : 12, .3), strong ? ink() : [NSColor whiteColor], s.width / 2, s.height / 2, 1);
 }
 - (BOOL)acceptsFirstMouse:(id)e { return YES; }
 - (void)mouseEntered:(id)e { over = YES; [self setNeedsDisplay:YES]; }
@@ -177,7 +180,7 @@ static void glyphIn(char g, CGFloat x, CGFloat y, CGFloat k, NSColor *c) {
     NSPanel *panel; NSView *root; Face *face; CALayer *shape; NSStatusItem *item; NSTimer *ticker; NSButton *loginItem;
     NSRect area; int warned; double openedAt, quiet; BOOL wasInside; NSButton *edgeItem; NSMutableArray *files; NSArray *born; NSMutableDictionary *spots, *thumbs; NSInteger dragCount;
     BOOL picking, typed, calcCopied, cutWait; int custom, calcDone, beat; char calc[80]; Chip *copyChip; NSTimer *watcher; NSInteger clipCount; double cutAt, cmdAt; NSString *clipTitle, *clipText; NSImage *clipIcon; NSButton *clipItem, *keyItem, *peekItem; Sheet *sheet;
-    int zone, dropped, jobKind; Kind dropKind; NSArray *dropPaths, *jobIn; NSString *jobFormat, *workTitle; NSTimer *workTimer; double workPart, jobStart; volatile double jobPart; volatile BOOL jobStop; BOOL jobBusy, workAway, edgeWait, shooting, cropFlip, timing, guiding, probing, fromTop; NSRect nearScreen; double nearUntil; int warmAt; int pageKind, tab, speed; id hungApp; NSImage *hungIcon; NSMutableDictionary *hungSince; double hungPoll, hungShown; NSTimer *hungTimer; NSButton *hungItem, *updItem; BOOL checking, loading; volatile double loadPart; double loadSeen; NSString *loadName; NSTimer *loadTimer; void *hot, *hotOptions; NSTimer *activeTimer; NSPoint lastMouse; BOOL recording; NSString *hotHint; NSButton *hotButton; NSPopUpButton *speedMenu, *shotMenu; NSSlider *hourBar; Arrange *arrange; int rights, guideStep; NSTimer *guideTimer; NSView *rightsView; int seaStep, seaLuck; BOOL ejecting; NSString *draft, *seaText; NSTextField *field; NSTimer *tideTimer; NSString *qrText, *qrNet; NSImage *qrPic; BOOL qrWifi; NSArray *sharing; NSString *shareTmp; NSTimer *shareTimer; double shareAt; NSArray *drives; NSDictionary *drive; id activity; Crop *crop; int cropPick, dropCount;
+    int zone, dropped, jobKind; Kind dropKind; NSArray *dropPaths, *jobIn; NSString *jobFormat, *workTitle; NSTimer *workTimer; double workPart, jobStart; volatile double jobPart; volatile BOOL jobStop; BOOL jobBusy, workAway, edgeWait, shooting, cropFlip, timing, powering, guiding, probing, fromTop; NSRect nearScreen; double nearUntil; int warmAt; int pageKind, tab, speed; id hungApp; NSImage *hungIcon; NSMutableDictionary *hungSince; double hungPoll, hungShown; NSTimer *hungTimer; NSButton *hungItem, *updItem; BOOL checking, loading; volatile double loadPart; double loadSeen; NSString *loadName; NSTimer *loadTimer; void *hot, *hotOptions; NSTimer *activeTimer; NSPoint lastMouse; BOOL recording; NSString *hotHint; NSButton *hotButton; NSPopUpButton *speedMenu, *shotMenu; NSSlider *hourBar; Arrange *arrange; int rights, guideStep; NSTimer *guideTimer; NSView *rightsView; int seaStep, seaLuck; BOOL ejecting; NSString *draft, *seaText; NSTextField *field; NSTimer *tideTimer; NSString *qrText, *qrNet; NSImage *qrPic; BOOL qrWifi; NSArray *sharing; NSString *shareTmp; NSTimer *shareTimer; double shareAt; NSArray *drives; NSDictionary *drive; id activity; Crop *crop; int cropPick, dropCount;
     void *stream; NSArray *trackSrc; NSMutableDictionary *trackRoots, *trackSizes; NSMutableArray *trackLive; double trackTotal, trackDone, trackStart, trackMoved; BOOL trackShown;
 }
 - (void)drop:(NSArray*)u;
@@ -187,6 +190,8 @@ static void glyphIn(char g, CGFloat x, CGFloat y, CGFloat k, NSColor *c) {
 - (void)detach:(void(^)(void))b;
 - (int)zones:(int*)l;
 - (CGFloat)rowWidth;
+- (CGFloat)wide:(char)c;
+- (const char*)kinds;
 - (NSArray*)pathsOn:(NSPasteboard*)b save:(BOOL)save;
 - (void)file:(NSString*)p flags:(unsigned)f;
 - (void)pressed:(int)k;
@@ -418,17 +423,15 @@ static void fitted(NSString *t, CGFloat big, CGFloat small, CGFloat weight, NSCo
         [green() setFill]; [[NSBezierPath bezierPathWithRoundedRect:R(178, m - 3, 6 + 124 * v, 6) xRadius:3 yRadius:3] fill];
         text([NSString stringWithFormat:@"%d%%", (int)(v * 100)], digits(13, .3), w, s.width - 20, m, 2);
     } else if (o->mode == HOME) {
-        CGFloat x = s.width - 22 - [o rowWidth], m = s.height - 32;
+        CGFloat x = (s.width - [o rowWidth]) / 2, m = s.height - 32;
         CGFloat low = [o->drives count] * 46.0;
         for (NSUInteger i = 0; i < [o->drives count]; i++) driveRow([o->drives objectAtIndex:i], 24, s.height - 82 - i * 46.0, 150);
         if (low > 0) { [RGB(255, 255, 255, .12) setFill]; [[NSBezierPath bezierPathWithRoundedRect:R(24, s.height - 61, s.width - 48, 1) xRadius:.5 yRadius:.5] fill]; }
-        if (o->bat.present) {
-            batteryGlyph(22, m, o->bat);
-            NSString *pc = [NSString stringWithFormat:@"%d%%", o->bat.level]; id f = digits(17, .3);
-            text(pc, f, w, 62, m + 9, 0); text(batteryState(o->bat), font(11, 0), soft(), 62, m - 10, 0);
-            if (o->bat.service) text(T(@"Da controllare", @"Needs service"), font(11, .23), orange(), 70 + [pc sizeWithAttributes:@{ @"NSFont": f }].width, m + 9, 0);
-        }
-        if (o->picking) text([NSString stringWithFormat:@"%d min", o->custom], digits(17, .3), w, x + 75, m, 1);
+        if (o->powering) {
+            batteryGlyph(x + 2, m, o->bat); NSString *pc = charge(o->bat); id f = digits(17, .3);
+            text(pc, f, w, x + 44, m + 9, 0); text(batteryState(o->bat), font(11, 0), soft(), x + 44, m - 10, 0);
+            if (o->bat.service) text(T(@"Da controllare", @"Needs service"), font(11, .23), orange(), x + 52 + [pc sizeWithAttributes:@{ @"NSFont": f }].width, m + 9, 0);
+        } else if (o->picking) text([NSString stringWithFormat:@"%d min", o->custom], digits(17, .3), w, x + 75, m, 1);
         else if (o->running) {
             int t = [o seconds]; NSString *c = t >= 3600 ? [NSString stringWithFormat:@"%d:%02d:%02d", t / 3600, t / 60 % 60, t % 60] : [NSString stringWithFormat:@"%d:%02d", t / 60, t % 60];
             text(c, digits(21, .3), o->paused ? soft() : w, x, m, 0);
@@ -815,7 +818,7 @@ static int firstRun(void) {
     } else if (tab == 1) {
         speedMenu = [self menu:@[ T(@"Apri subito", @"Open right away"), T(@"Apri dopo una breve attesa", @"Open after a short wait"), T(@"Non aprire: solo scorciatoia", @"Don’t open: shortcut only") ] at:R(W - 259, H - 101, 234, 26) pick:speed act:@selector(mSpeed:) in:v];
         edgeItem = [self tick:T(@"Apri l’isola da tutto il bordo alto", @"Open the island from the whole top edge") at:R(28, H - 134, W - 56, 20) on:![self centerOnly] act:@selector(mEdge:) in:v]; [edgeItem setEnabled:speed != 2];
-        char o[6]; [self shown:o]; Arrange *q = [[Arrange alloc] initWithFrame:R(28, 58, W - 56, 196)]; q->owner = self; [q load:o]; arrange = q; [v addSubview:q];
+        char o[8]; [self shown:o]; Arrange *q = [[Arrange alloc] initWithFrame:R(28, 58, W - 56, 196)]; q->owner = self; [q load:o]; arrange = q; [v addSubview:q];
         NSButton *b = [NSButton buttonWithTitle:T(@"Ripristina", @"Reset") target:self action:@selector(mReset:)]; [b setFrame:R(W - 138, 18, 116, 32)]; [v addSubview:b];
     } else {
         keyItem = [NSButton buttonWithTitle:T(@"Attiva tutto", @"Turn On All") target:self action:@selector(mKeys:)]; [keyItem setFrame:R(22, 20, 150, 32)]; [v addSubview:keyItem]; [self showRights];
@@ -825,14 +828,17 @@ static int firstRun(void) {
 - (void)mTab:(id)s { [self stopRecord]; hotHint = nil; tab = (int)[(NSSegmentedControl*)s selectedSegment]; [self performSelector:@selector(redoPage) withObject:nil afterDelay:0]; }
 - (void)redoPage { if ([sheet isVisible] && pageKind == 2) [self page:2]; }
 - (void)mSpeed:(id)s { speed = (int)[speedMenu indexOfSelectedItem]; [[NSUserDefaults standardUserDefaults] setObject:[NSNumber numberWithInt:speed] forKey:@"speed"]; [edgeItem setEnabled:speed != 2]; }
+- (const char*)kinds { return bat.present ? "ptcmbq" : "tcmbq"; }
+- (CGFloat)wide:(char)c { return c == 'p' ? pillWidth(bat) : 36; }
 - (int)shown:(char*)o {
     NSUserDefaults *d = [NSUserDefaults standardUserDefaults]; NSString *l = [d objectForKey:@"order"], *h = [d objectForKey:@"hidden"]; int n = 0;
-    if (l) { for (NSUInteger i = 0; i < [l length] && n < 5; i++) { char c = (char)[l characterAtIndex:i]; o[n] = 0; if (c && strchr("tcmbq", c) && !strchr(o, c)) o[n++] = c; } }
-    else for (const char *c = "tcmbq"; *c; c++) if (!h || [h rangeOfString:[NSString stringWithFormat:@"%c", *c]].location == NSNotFound) o[n++] = *c;
+    const char *all = [self kinds]; if (l && bat.present && ![d boolForKey:@"orderP"] && [l rangeOfString:@"p"].location == NSNotFound) l = [@"p" stringByAppendingString:l];
+    if (l) { for (NSUInteger i = 0; i < [l length] && n < 6; i++) { char c = (char)[l characterAtIndex:i]; o[n] = 0; if (c && strchr(all, c) && !strchr(o, c)) o[n++] = c; } }
+    else for (const char *c = all; *c; c++) if (!h || [h rangeOfString:[NSString stringWithFormat:@"%c", *c]].location == NSNotFound) o[n++] = *c;
     if (!n) o[n++] = 'c'; o[n] = 0; return n;
 }
-- (void)setOrder:(const char*)o { [[NSUserDefaults standardUserDefaults] setObject:[NSString stringWithUTF8String:o] forKey:@"order"]; [self refreshHome]; }
-- (void)mReset:(id)s { [self setOrder:"tcmbq"]; [arrange load:"tcmbq"]; }
+- (void)setOrder:(const char*)o { [[NSUserDefaults standardUserDefaults] setObject:[NSString stringWithUTF8String:o] forKey:@"order"]; if (bat.present) [[NSUserDefaults standardUserDefaults] setBool:YES forKey:@"orderP"]; [self refreshHome]; }
+- (void)mReset:(id)s { [self setOrder:[self kinds]]; [arrange load:[self kinds]]; }
 - (void)mHour:(id)s {
     int h = (int)([hourBar doubleValue] + .5), old = bottleHour(); if (h == old) return; NSUserDefaults *d = [NSUserDefaults standardUserDefaults]; [d setObject:[NSNumber numberWithInt:h] forKey:@"hour"]; [rightsView setNeedsDisplay:YES];
     double due = [[d objectForKey:@"bottleDue"] doubleValue]; if (![self bottled] || due <= time(0)) return;
@@ -1026,13 +1032,16 @@ static NSString *changesIn(NSString *t) {
     [d setObject:VERSION forKey:@"seen"]; [self page:1];
 }
 - (int)cols { return bat.present ? 7 : 5; }
-- (CGFloat)rowWidth { char o[6]; int n = [self shown:o]; if (picking) return 268; if (running) { if (strchr(o, 't')) n--; return 270 + (n ? 12 + 44 * n : 0); } return timing ? 268 : 44 * n - 8; }
+- (CGFloat)iconsWidth { char o[8]; [self shown:o]; CGFloat w = 0; for (const char *c = o; *c; c++) if (!running || *c != 't') w += [self wide:*c] + 8; return w > 0 ? w - 8 : 0; }
+- (CGFloat)rowWidth { if (powering || picking) return 268; CGFloat w = [self iconsWidth]; return running ? 270 + (w > 0 ? 20 + w : 0) : timing ? 268 : w; }
 - (NSSize)homeSize {
-    int n = (int)[files count]; if (n > 1) n++; int c = [self cols], rows = (n + c - 1) / c; CGFloat w = (bat.present ? 222 : 24) + [self rowWidth] + 22; int row = n < c ? n : c; if (w < row * CELL_W + 40) w = row * CELL_W + 40;
+    int n = (int)[files count]; if (n > 1) n++; int c = [self cols], rows = (n + c - 1) / c; CGFloat w = [self rowWidth] + 44; int row = n < c ? n : c; if (w < row * CELL_W + 40) w = row * CELL_W + 40;
     if ([drives count] && w < 420) w = 420;
     return S(w, 64 + [drives count] * 46.0 + (rows ? rows * CELL_H + 26 : 0));
 }
 - (void)openTimer { timing = YES; [self refreshHome]; }
+- (void)openPower { powering = YES; [self refreshHome]; }
+- (void)closePower { powering = NO; [self refreshHome]; }
 - (void)closeTimer { timing = NO; [self refreshHome]; }
 - (void)tile:(NSArray*)p title:(NSString*)t at:(int)i of:(int)n size:(NSSize)s spots:(NSMutableDictionary*)now still:(BOOL)still {
     int c = [self cols], row = n < c ? n : c; CGFloat x = (s.width - row * CELL_W) / 2 + i % c * CELL_W, y = s.height - 82 - [drives count] * 46.0 - (i / c + 1) * CELL_H;
@@ -1098,8 +1107,10 @@ static NSString *changesIn(NSString *t) {
     NSArray *old = [face subviews]; while ([old count]) { [[old lastObject] removeFromSuperview]; old = [face subviews]; }
     __unsafe_unretained Island *me = self;
     if (mode == HOME) {
-        CGFloat x = s.width - 22 - [self rowWidth], y = s.height - 46, m = s.height - 32; [self tiles:s];
-        if (picking) {
+        CGFloat x = (s.width - [self rowWidth]) / 2, y = s.height - 46, m = s.height - 32; [self tiles:s];
+        if (powering) {
+            [self round:'x' label:T(@"Indietro", @"Back") x:x + 240 y:m size:28 act:^{ [me closePower]; }];
+        } else if (picking) {
             [self round:'-' label:T(@"Meno", @"Less") x:x y:m size:28 act:^{ [me step:-1]; }];
             [self round:'+' label:T(@"Più", @"More") x:x + 122 y:m size:28 act:^{ [me step:1]; }];
             [self chip:T(@"Avvia", @"Start") x:x + 160 y:y w:70 strong:YES act:^{ [me startCustom]; }];
@@ -1115,11 +1126,15 @@ static NSString *changesIn(NSString *t) {
             [self chip:T(@"Scegli", @"Choose") x:x + 171 y:y w:62 strong:NO act:^{ [me startPicking]; }];
             [self round:'x' label:T(@"Indietro", @"Back") x:x + 240 y:m size:28 act:^{ [me closeTimer]; }];
         }
-        if (running ? !picking : !picking && !timing) {
-            char o[6]; int n = [self shown:o]; CGFloat e = s.width - 22 - 44 * (n - (running && strchr(o, 't') ? 1 : 0)) + 8;
-            for (int i = 0; i < n; i++, e += 44) {
-                if (running && o[i] == 't') { e -= 44; continue; }
-                char c = o[i]; [self round:c label:c == 't' ? @"Timer" : c == 'c' ? T(@"Calcolatrice", @"Calculator") : c == 'm' ? T(@"Screenshot di tutto lo schermo", @"Screenshot of the whole screen") : c == 'b' ? T(@"Bottiglia con messaggio", @"Message in a bottle") : T(@"QR code di ciò che hai copiato", @"QR code of what you copied") x:e y:m size:36 act:^{ if (c == 't') [me openTimer]; else if (c == 'c') [me openCalc]; else if (c == 'm') [me shoot]; else if (c == 'b') [me openSea]; else [me openQR]; }];
+        if (!powering && !picking && (running || !timing)) {
+            char o[8]; int n = [self shown:o]; CGFloat e = x + [self rowWidth] - [self iconsWidth];
+            for (int i = 0; i < n; i++) {
+                if (running && o[i] == 't') continue;
+                if (o[i] == 'p') {
+                    NSString *t = [NSString stringWithFormat:@"%@ %@, %@", T(@"Batteria", @"Battery"), charge(bat), batteryState(bat)]; Chip *v = [[Chip alloc] initWithFrame:R(e, m - 18, [self wide:'p'], 36)];
+                    v->bat = bat; v->icon = 'p'; v->title = t; v->act = ^{ [me openPower]; }; [v setAccessibilityLabel:t]; [v setToolTip:t]; [face addSubview:v]; e += [self wide:'p'] + 8; continue;
+                }
+                char c = o[i]; [self round:c label:c == 't' ? @"Timer" : c == 'c' ? T(@"Calcolatrice", @"Calculator") : c == 'm' ? T(@"Screenshot di tutto lo schermo", @"Screenshot of the whole screen") : c == 'b' ? T(@"Bottiglia con messaggio", @"Message in a bottle") : T(@"QR code di ciò che hai copiato", @"QR code of what you copied") x:e y:m size:36 act:^{ if (c == 't') [me openTimer]; else if (c == 'c') [me openCalc]; else if (c == 'm') [me shoot]; else if (c == 'b') [me openSea]; else [me openQR]; }]; e += 44;
             }
         }
         for (NSUInteger i = 0; i < [drives count]; i++) { NSDictionary *d = [drives objectAtIndex:i]; [self chip:T(@"Espelli", @"Eject") x:s.width - 98 y:s.height - 96 - i * 46.0 w:76 strong:NO act:^{ [me eject:d]; }]; }
@@ -1146,11 +1161,11 @@ static NSString *changesIn(NSString *t) {
             field = [[NSTextField alloc] initWithFrame:R(24, s.height - 41, 318, 22)]; [field setBezeled:NO]; [field setBordered:NO]; [field setDrawsBackground:NO]; [field setFocusRingType:1]; [field setFont:font(15, .23)]; [field setTextColor:[NSColor whiteColor]];
             [field setAppearance:[NSAppearance appearanceNamed:@"NSAppearanceNameDarkAqua"]]; [field setPlaceholderString:T(@"Scrivi un messaggio per domani", @"Write a note for tomorrow")]; [[field cell] setUsesSingleLineMode:YES]; [[field cell] setScrollable:YES]; [[field cell] setSendsActionOnEndEditing:NO];
             [field setTarget:self]; [field setAction:@selector(throwIt)]; [field setStringValue:draft ? draft : @""]; [face addSubview:field];
-            [self chip:T(@"In mare", @"To sea") x:s.width - 134 y:y w:78 strong:YES act:^{ [me throwIt]; }]; [self round:'x' label:T(@"Chiudi", @"Close") x:s.width - 48 y:y + 14 size:28 act:^{ [me hide]; }];
+            [self chip:T(@"In mare", @"To sea") x:s.width - 134 y:y w:78 strong:YES act:^{ [me throwIt]; }]; [self round:'x' label:T(@"Chiudi", @"Close") x:s.width - 48 y:y + 14 size:28 act:^{ [me goBack]; }];
         } else if (seaStep == 1) {
-            [self chip:T(@"Ripesca", @"Fish out") x:s.width - 138 y:y w:82 strong:YES act:^{ [me fishOut]; }]; [self round:'x' label:T(@"Chiudi", @"Close") x:s.width - 48 y:y + 14 size:28 act:^{ [me hide]; }];
+            [self chip:T(@"Ripesca", @"Fish out") x:s.width - 138 y:y w:82 strong:YES act:^{ [me fishOut]; }]; [self round:'x' label:T(@"Chiudi", @"Close") x:s.width - 48 y:y + 14 size:28 act:^{ [me goBack]; }];
         } else if (seaStep == 2) {
-            [self round:'x' label:seaLuck ? T(@"Chiudi", @"Close") : T(@"Ricordamelo tra un’ora", @"Remind me in an hour") x:s.width - 48 y:s.height - 28 size:28 act:^{ [me hide]; }];
+            [self round:'x' label:seaLuck ? T(@"Chiudi", @"Close") : T(@"Ricordamelo tra un’ora", @"Remind me in an hour") x:s.width - 48 y:s.height - 28 size:28 act:^{ [me goBack]; }];
             if (!seaLuck) {
                 [self chip:T(@"Fatto", @"Done") x:24 y:s.height - 142 w:62 strong:YES act:^{ [me seaDone]; }]; [self chip:T(@"Ributta in mare", @"Throw back") x:92 y:s.height - 142 w:122 strong:NO act:^{ [me throwBack]; }]; [self chip:T(@"Copia", @"Copy") x:220 y:s.height - 142 w:62 strong:NO act:^{ [me copySea]; }]; copyChip = [[face subviews] lastObject];
             }
@@ -1205,7 +1220,7 @@ static NSString *changesIn(NSString *t) {
     if (mode == SEA && m != SEA) [self seaLeft];
     [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(hide) object:nil]; [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(gone) object:nil];
     [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(leaveCheck) object:nil];
-    BOOL fresh = mode == HIDDEN; mode = m; if (m == HOME) [self pruneFiles]; else picking = timing = NO;
+    BOOL fresh = mode == HIDDEN; mode = m; if (m == HOME) [self pruneFiles]; else picking = timing = powering = NO;
     NSSize s = m == HOME ? [self homeSize] : m == DROP ? S(dropKind == WORDS ? 230 : 20 + 136 * [self zones:(int[6]){ 0 }], 92) : m == PICK ? S(166 + 68 * [formatsFor(dropKind) count], 56) : m == WORK ? S(466, 46) : m == LOAD ? S(374, 46) : m == CROP ? S(580, 430) : m == DISK ? S(438, 60) : m == SEA ? (seaStep == 2 ? S(500, seaLuck ? 270 : 312) : S(500, 226)) : m == HUNG ? S(502, 64) : m == QR ? S(262, sharing ? 336 : 316) : m == CALC ? S(274, 413) : m == CLIP ? [self clipSize] : m == DONE ? S(330, 56) : S(300, 46);
     if (fresh || ![panel isVisible]) {
         NSScreen *sc = [self screenForMouse]; NSRect f = [sc frame], v = [sc visibleFrame];
@@ -1229,7 +1244,7 @@ static NSString *changesIn(NSString *t) {
     if (mode == SEA) [self seaLeft];
     [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(hide) object:nil];
     if (mode == HUNG && hungApp) [hungSince setObject:[NSNumber numberWithDouble:[NSDate timeIntervalSinceReferenceDate] + 50] forKey:[NSNumber numberWithInt:[hungApp processIdentifier]]];
-    [self optionsKey:NO]; mode = HIDDEN; qrText = qrNet = nil; qrPic = nil; picking = timing = NO; crop = nil; spots = nil;
+    [self optionsKey:NO]; mode = HIDDEN; qrText = qrNet = nil; qrPic = nil; picking = timing = powering = NO; crop = nil; spots = nil;
     CAAnimation *f = [CABasicAnimation animationWithKeyPath:@"opacity"]; [f setFromValue:@1]; [f setToValue:@0]; [f setDuration:.09]; [f setFillMode:@"forwards"]; [f setRemovedOnCompletion:NO]; [[face layer] addAnimation:f forKey:@"opacity"];
     [self shapeTo:[self hiddenRect] radius:12 opacity:1 spring:NO]; [self performSelector:@selector(gone) withObject:nil afterDelay:.21];
 }
@@ -1392,7 +1407,7 @@ static NSString *changesIn(NSString *t) {
 }
 - (void)stopTicker { [ticker invalidate]; ticker = nil; }
 - (void)startTicker { [self stopTicker]; ticker = [NSTimer timerWithTimeInterval:1 target:self selector:@selector(tick) userInfo:nil repeats:YES]; [ticker setTolerance:.1]; [[NSRunLoop mainRunLoop] addTimer:ticker forMode:kCFRunLoopCommonModes]; }
-- (void)startMinutes:(int)m { picking = timing = NO; running = YES; paused = NO; end = [NSDate timeIntervalSinceReferenceDate] + m * 60; [self startTicker]; [self updateItem]; [self refreshHome]; }
+- (void)startMinutes:(int)m { picking = timing = powering = NO; running = YES; paused = NO; end = [NSDate timeIntervalSinceReferenceDate] + m * 60; [self startTicker]; [self updateItem]; [self refreshHome]; }
 - (void)addSeconds:(int)s { if (paused) left += s; else end += s; [self updateItem]; [self refreshHome]; }
 - (void)togglePause { if (paused) { end = [NSDate timeIntervalSinceReferenceDate] + left; paused = NO; [self startTicker]; } else { left = end - [NSDate timeIntervalSinceReferenceDate]; paused = YES; [self stopTicker]; } [self updateItem]; [self refreshHome]; }
 - (void)stopTimer { running = paused = NO; [self stopTicker]; [self updateItem]; [self refreshHome]; }

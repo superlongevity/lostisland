@@ -4,7 +4,7 @@ art=Image.open("src/icon.jpg").convert("RGB"); k=art.width/1024
 art=art.crop(tuple(round(v*k) for v in (163,163,861,861))).resize((824,824),Image.LANCZOS)
 m=Image.new("L",(3296,3296),0); ImageDraw.Draw(m).rounded_rectangle((0,0,3295,3295),760,fill=255)
 im=Image.new("RGBA",(1024,1024),(0,0,0,0)); im.paste(art,(100,100),m.resize((824,824),Image.LANCZOS)); im.save("out/icon.icns"); im.resize((256,256),Image.LANCZOS).save("/tmp/ic.png")
-VERSION="0.28.0"
+VERSION="0.29.0"
 shutil.rmtree("out/dmg",ignore_errors=True); C="out/dmg/Lost Island.app/Contents"; os.makedirs(C+"/MacOS"); os.makedirs(C+"/Resources")
 shutil.copy("out/Lost Island",C+"/MacOS/Lost Island"); os.chmod(C+"/MacOS/Lost Island",0o755)
 for f in ("out/icon.icns","src/setup.sh",*(f"src/art/{n}.png" for n in ("bottle","glow","deep","mid","near","bubble"))): shutil.copy(f,C+"/Resources/"+os.path.basename(f)); os.chmod(C+"/Resources/"+os.path.basename(f),0o644)

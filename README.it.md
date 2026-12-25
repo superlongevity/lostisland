@@ -61,7 +61,7 @@ L'app non è autenticata da Apple. Durante l'installazione prova a firmarsi con 
 
 ### Batteria
 
-- Percentuale e tempo rimasto, a colpo d'occhio.
+- Percentuale a colpo d'occhio. Un clic e vedi quanto manca.
 - Una saetta sull'icona quando il caricatore è collegato.
 - Un avviso quando colleghi o scolleghi l'alimentatore.
 - Un promemoria al 20, al 10 e al 5%.
